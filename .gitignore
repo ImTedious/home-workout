@@ -1,0 +1,12 @@
+# Publish only the app files. Everything else (house notes, skills, settings) stays private.
+*
+!.gitignore
+!.nojekyll
+!index.html
+!workout-overview.html
+!workout-routine.md
+!manifest.webmanifest
+!sw.js
+!icons/
+!icons/*.png
+!icons/*.svg

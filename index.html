@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111820">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="15-min workout">
+<title>15-min workout</title>
+<style>
+  :root {
+    --a: #2a9d8f; --b: #5b78e6; --c: #e07a2f; --easy: #6a994e; --rest: #8a94a0;
+    --ink: #1f2933; --muted: #52606d; --line: #e4e7eb; --bg: #f7f8f6;
+    --dk: #111820; --dk2: #1b2530; --dk3: #263241; --dtext: #f5f7fa; --dmuted: #9fb0c2;
+    --accent: var(--a);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 17px; line-height: 1.45; color: var(--ink); background: var(--bg);
+    -webkit-tap-highlight-color: transparent;
+  }
+  button { font: inherit; cursor: pointer; border: 0; }
+  .hidden { display: none !important; }
+
+  /* ---------- Start screen ---------- */
+  #start { max-width: 520px; margin: 0 auto; padding: 20px 16px 32px; }
+  #start h1 { font-size: 1.5rem; margin: 4px 0 2px; }
+  .sub { color: var(--muted); margin: 0 0 16px; font-size: .95rem; }
+  .label { font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 16px 0 6px; }
+  .chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .chips.weeks { grid-template-columns: repeat(4, 1fr); }
+  .chip {
+    min-height: 52px; border-radius: 12px; background: #fff; border: 2px solid var(--line);
+    font-weight: 700; color: var(--ink); padding: 4px 2px; line-height: 1.15;
+  }
+  .chip small { display: block; font-weight: 500; font-size: .7rem; color: var(--muted); }
+  .chip[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, white); }
+  .today {
+    margin-top: 14px; border-radius: 16px; padding: 16px; color: #fff; background: var(--accent);
+  }
+  .today .day { font-size: .85rem; opacity: .9; font-weight: 600; }
+  .today h2 { margin: 2px 0 4px; font-size: 1.35rem; }
+  .today p { margin: 0; font-size: .95rem; }
+  .weeknote { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 10px; font-size: .95rem; }
+  details { background: #fff; border: 1px solid var(--line); border-radius: 12px; margin-top: 10px; }
+  summary { padding: 12px; font-weight: 600; cursor: pointer; }
+  details ol { margin: 0; padding: 0 12px 12px 2.2em; font-size: .95rem; }
+  .opts { display: flex; gap: 8px; margin-top: 12px; }
+  .opt { flex: 1; min-height: 48px; border-radius: 12px; background: #fff; border: 2px solid var(--line); font-weight: 600; }
+  .opt[aria-pressed="true"] { border-color: var(--ink); }
+  .go {
+    width: 100%; min-height: 64px; margin-top: 14px; border-radius: 16px; background: var(--ink); color: #fff;
+    font-size: 1.25rem; font-weight: 800;
+  }
+  .go:disabled { opacity: .35; cursor: default; }
+  .safety { margin-top: 14px; border-left: 4px solid #b42318; background: #fdecea; padding: 10px 12px; border-radius: 8px; font-size: .9rem; }
+  .foot { margin-top: 12px; font-size: .9rem; color: var(--muted); }
+  .foot a { color: var(--ink); }
+
+  .weekbtn {
+    width: 100%; min-height: 56px; border-radius: 14px; background: #fff; border: 2px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-weight: 700; color: var(--ink);
+  }
+  .weekbtn .mini { display: inline-flex; gap: 4px; }
+  .weekbtn .mini i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: inline-block; }
+  .weekbtn .mini i.on { background: var(--a); }
+  .weekbtn .mini i.td { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+  /* ---------- This week ---------- */
+  #weekview { max-width: 520px; margin: 0 auto; padding: 12px 16px 32px; }
+  #weekview h1 { font-size: 1.5rem; margin: 4px 0 2px; }
+  .backlink { background: none; min-height: 48px; padding: 0 4px; font-weight: 700; color: var(--ink); }
+  .wprog { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+  .wprog-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .wprog-top b { font-size: 1.2rem; }
+  .wprog-top span { color: var(--muted); font-size: .9rem; }
+  .wbar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin-top: 6px; }
+  .wbar i { display: block; height: 100%; background: var(--a); width: 0; }
+  .wlist { display: flex; flex-direction: column; gap: 6px; }
+  .wrow { display: flex; gap: 6px; align-items: stretch; }
+  .wday {
+    flex: 1; min-width: 0; min-height: 60px; display: flex; align-items: center; gap: 10px; text-align: left;
+    background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 6px 10px; color: var(--ink);
+  }
+  .wrow.is-today .wday { border-color: var(--ink); box-shadow: 0 0 0 2px var(--ink) inset; }
+  .wd { width: 2.6em; font-weight: 700; flex: none; }
+  .wd small { display: block; font-size: .7rem; font-weight: 700; color: var(--ink); text-transform: uppercase; letter-spacing: .04em; }
+  .spill { flex: none; min-width: 3.2em; text-align: center; font-weight: 800; color: #fff; border-radius: 999px; padding: 2px 8px; font-size: .9rem; }
+  .wf { font-size: .92rem; color: var(--muted); line-height: 1.25; }
+  .tick {
+    flex: none; width: 60px; min-height: 60px; border-radius: 12px; background: #fff; border: 2px solid var(--line);
+    font-size: 1.5rem; font-weight: 800; color: var(--line);
+  }
+  .tick[aria-pressed="true"] { background: var(--a); border-color: var(--a); color: #fff; }
+  .tick.na { background: transparent; border-style: dashed; color: var(--muted); font-size: .8rem; font-weight: 600; cursor: default; }
+  .nextweek { width: 100%; min-height: 52px; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 700; margin-top: 8px; }
+
+  /* ---------- Player ---------- */
+  #player, #done {
+    position: fixed; inset: 0; background: var(--dk); color: var(--dtext);
+    display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden;
+  }
+  .p-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; max-width: 560px; width: 100%; margin: 0 auto; padding: 0 14px; }
+  .topbar { display: flex; align-items: center; gap: 8px; height: 52px; flex: none; }
+  .iconbtn { width: 48px; height: 48px; border-radius: 12px; background: var(--dk2); color: var(--dtext); font-size: 1.2rem; flex: none; }
+  .phase { flex: 1; text-align: center; font-weight: 700; font-size: .95rem; color: var(--dmuted); }
+  .bar { height: 6px; background: var(--dk3); border-radius: 3px; overflow: hidden; flex: none; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+  .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .figbox { position: relative; flex: 1 1 auto; min-height: 96px; max-height: 300px; margin: 10px 0 4px; background: var(--dk2); border-radius: 16px; }
+  .figbox svg { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); }
+  .info {
+    min-height: 44px; padding: 0 14px; border-radius: 22px; letter-spacing: 0; text-transform: none;
+    background: var(--dk3); color: var(--dtext); font-weight: 700; font-size: .85rem; flex: none;
+  }
+  .kind { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-top: 2px; }
+  .name { font-size: clamp(1.4rem, 6vw, 2rem); font-weight: 800; line-height: 1.15; margin: 0; }
+  .big { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 2px 0; }
+  .num { font-size: clamp(2.8rem, 15vw, 4.6rem); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .num.target { font-size: clamp(2rem, 10vw, 3.2rem); }
+  .slot { font-size: 1.1rem; color: var(--dmuted); font-variant-numeric: tabular-nums; }
+  .slot b { color: var(--dtext); }
+  .paused-tag { color: #ffd166; font-weight: 800; }
+  .stepbar { height: 4px; background: var(--dk3); border-radius: 2px; overflow: hidden; margin: 6px 0 8px; }
+  .stepbar i { display: block; height: 100%; width: 0; background: var(--dtext); }
+  .cues { list-style: none; margin: 0; padding: 0; font-size: 1.02rem; }
+  .cues li { padding-left: 1.1em; position: relative; margin-bottom: 2px; }
+  .cues li::before { content: "•"; position: absolute; left: 0; color: var(--accent); }
+  .halfcue { color: #ffd166; font-weight: 700; }
+  .next { margin-top: auto; padding: 8px 0 4px; color: var(--dmuted); font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .next b { color: var(--dtext); }
+  .action { display: flex; gap: 8px; flex: none; min-height: 60px; margin-bottom: 8px; }
+  .action button { flex: 1; min-height: 60px; border-radius: 16px; font-weight: 800; font-size: 1.15rem; }
+  .btn-done { background: var(--accent); color: #fff; }
+  .btn-soft { background: var(--dk3); color: var(--dtext); }
+  .controls { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 8px; flex: none; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .controls button { min-height: 56px; border-radius: 14px; background: var(--dk2); color: var(--dtext); font-weight: 700; font-size: 1rem; }
+  .controls .pp { background: var(--dtext); color: var(--dk); }
+  .toast { position: fixed; left: 50%; top: 60px; transform: translateX(-50%); background: #ffd166; color: #222; padding: 8px 14px; border-radius: 10px; font-size: .9rem; font-weight: 600; max-width: 90vw; z-index: 5; }
+
+  /* rest look */
+  #player.is-rest .figbox { opacity: .75; }
+  #player.is-rest .num { color: #8fd3c9; }
+
+  /* figure drawing */
+  .fig .floor { stroke: #3e4c59; stroke-width: 3; }
+  .fig .prop { stroke: #6b7c8f; stroke-width: 4; fill: none; stroke-linecap: round; }
+  .fig .lim { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+  .fig .near { stroke: #f5f7fa; }
+  .fig .far { stroke: #8fa3b8; }
+  .fig .head { fill: var(--dk2); stroke: #f5f7fa; stroke-width: 6; }
+  @keyframes fA { 0%, 42% { opacity: 1 } 50%, 92% { opacity: 0 } 100% { opacity: 1 } }
+  @keyframes fB { 0%, 42% { opacity: 0 } 50%, 92% { opacity: 1 } 100% { opacity: 0 } }
+  .anim .fa { animation: fA 2.4s infinite; }
+  .anim .fb { animation: fB 2.4s infinite; }
+  .frozen .fa, .frozen .fb { animation-play-state: paused; }
+  @media (prefers-reduced-motion: reduce) {
+    .anim .fa { animation: none; opacity: 1; }
+    .anim .fb { animation: none; opacity: .3; }
+  }
+
+  /* info sheet */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 10; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { background: #fff; color: var(--ink); width: 100%; max-width: 560px; max-height: 85dvh; overflow: auto; border-radius: 20px 20px 0 0; padding: 16px 18px 24px; }
+  .sheet h3 { margin: 0 0 8px; font-size: 1.3rem; }
+  .sheet .ee { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .sheet .ee div { border-radius: 12px; padding: 10px; font-size: .95rem; }
+  .sheet .ee .e { background: #edf4e8; } .sheet .ee .h { background: #e8ecfb; }
+  .sheet .ee b { display: block; font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; }
+  .sheet ol { padding-left: 1.3em; margin: 0 0 10px; }
+  .sheet p { margin: 0 0 8px; font-size: .95rem; }
+  .sheet .close { width: 100%; min-height: 52px; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 700; margin-top: 6px; }
+
+  /* done */
+  #done .p-wrap { justify-content: center; text-align: center; gap: 10px; }
+  #done h2 { font-size: 2rem; margin: 0; }
+  #done p { color: var(--dmuted); margin: 0; }
+  #done .go { background: var(--dtext); color: var(--dk); }
+
+  /* desktop: center the phone-sized player */
+  @media (min-width: 700px) {
+    .p-wrap { padding: 0 24px; }
+    .figbox { max-height: 340px; }
+  }
+  /* short phone screens */
+  @media (max-height: 600px) and (orientation: portrait) {
+    .info { min-height: 36px; }
+    .figbox { min-height: 72px; margin: 6px 0 2px; }
+    .cues { font-size: .95rem; }
+    .next { padding: 4px 0 2px; }
+  }
+  /* landscape phones: side by side */
+  @media (orientation: landscape) and (max-height: 520px) {
+    .stage { flex-direction: row; gap: 12px; }
+    .figbox { flex: 0 0 42%; max-height: none; margin: 8px 0; }
+    .stage .txt { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .topbar { height: 44px; }
+    .num { font-size: 2.6rem; }
+    .num.target { font-size: 2rem; }
+    .info { min-height: 36px; }
+    .action button, .action { min-height: 48px; }
+    .controls button { min-height: 46px; }
+    .p-wrap { max-width: none; }
+  }
+  .stage .txt { display: flex; flex-direction: column; flex: none; }
+</style>
+</head>
+<body>
+
+<!-- ================= START ================= -->
+<section id="start">
+  <h1>Your 15-minute workout</h1>
+  <p class="sub">No equipment. A bit of floor space, a wall, and a sturdy chair or kitchen counter.</p>
+  <button class="weekbtn" id="weekBtn"></button>
+
+  <div class="label">Session</div>
+  <div class="chips" id="sessChips"></div>
+
+  <div class="today" id="todayCard"></div>
+
+  <div class="label">Week</div>
+  <div class="chips weeks" id="weekChips"></div>
+  <div class="weeknote" id="weekNote"></div>
+
+  <details id="preview"><summary id="previewSum">What's in it</summary><ol id="previewList"></ol></details>
+
+  <div class="opts">
+    <button class="opt" id="optSound" aria-pressed="true">🔔 Beeps on</button>
+    <button class="opt" id="optVoice" aria-pressed="false">🗣 Voice off</button>
+  </div>
+
+  <button class="go" id="goBtn">Start</button>
+
+  <div class="safety"><b>Stop</b> if you feel pain, dizziness, feel unwell or get unusually short of breath. <b>Chest pain, pain in your neck, jaw or arm, or extreme breathlessness: stop and get medical help.</b> If you have any health conditions, check with your doctor before starting.</div>
+  <p class="foot">Missed a day? Do the next session on the list. Don't do two sessions in one day to catch up.<br>
+  Full guide and printable plan: <a href="workout-overview.html">workout-overview.html</a></p>
+</section>
+
+<!-- ================= THIS WEEK ================= -->
+<section id="weekview" class="hidden">
+  <button class="backlink" id="wvBack">← Back</button>
+  <h1>This week</h1>
+  <p class="sub" id="wvSub"></p>
+  <div class="wprog"><div class="wprog-top"><b id="wvCount"></b><span id="wvRange"></span></div><div class="wbar"><i id="wvBar"></i></div></div>
+  <div class="wlist" id="wvList"></div>
+  <p class="foot">Tap a day to open that session. Tap ✓ to tick a day by hand. A finished workout ticks its matching day this week, or today if no matching day is open.</p>
+  <div class="weeknote" id="wvNext"></div>
+</section>
+
+<!-- ================= PLAYER ================= -->
+<section id="player" class="hidden">
+  <div class="p-wrap">
+    <div class="topbar">
+      <button class="iconbtn" id="exitBtn" aria-label="End workout">✕</button>
+      <div class="phase" id="phase" aria-live="polite"></div>
+      <button class="iconbtn" id="muteBtn" aria-label="Sound on or off">🔔</button>
+    </div>
+    <div class="bar"><i id="totalBar"></i></div>
+    <div class="stage">
+      <div class="figbox fig" id="figbox"></div>
+      <div class="txt">
+        <div class="kind" id="kind"></div>
+        <h2 class="name" id="name" aria-live="polite"></h2>
+        <div class="big"><span class="num" id="num"></span><span class="slot" id="slot"></span></div>
+        <div class="stepbar"><i id="stepBar"></i></div>
+        <ul class="cues" id="cues"></ul>
+      </div>
+      <div class="next" id="next"></div>
+    </div>
+    <div class="action" id="action"></div>
+    <div class="controls">
+      <button id="backBtn">◀ Back</button>
+      <button id="ppBtn" class="pp">❚❚ Pause</button>
+      <button id="skipBtn">Skip ▶</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DONE ================= -->
+<section id="done" class="hidden">
+  <div class="p-wrap">
+    <h2>Workout done 🎉</h2>
+    <p id="doneText"></p>
+    <p>Drink some water.</p>
+    <p>Feeling sore for 1–2 days is normal. If you're very sore, do the next session with the easier versions and only 1 round, or do the Easy-day walk instead.</p>
+    <button class="go" id="doneWeekBtn">📅 See this week</button>
+    <button class="go" id="homeBtn" style="background:var(--dk3);color:var(--dtext);margin-top:0">Back to start</button>
+  </div>
+</section>
+
+<div id="sheet" class="sheet-bg hidden"></div>
+
+<script>
+"use strict";
+/* ============ Figures: stick-figure poses ============
+   Pose = [head, neck, hip, farElbow, farHand, nearElbow, nearHand, farKnee, farFoot, nearKnee, nearFoot] as x,y pairs.
+   viewBox 0 0 200 150, floor at y = 141. Our own drawings. */
+const STAND_F = [100,30,100,44,100,88, 88,66,84,88, 112,66,116,88, 94,114,92,140, 106,114,108,140];
+const STAND_S = [100,30,100,44,100,88, 96,66,94,88, 104,66,108,86, 97,114,94,140, 103,114,106,140];
+const MARCH_1 = [100,30,100,44,100,88, 108,64,116,80, 92,66,88,86, 100,114,100,140, 118,92,116,118];
+const MARCH_2 = [100,30,100,44,100,88, 92,66,88,86, 108,64,116,80, 118,92,116,118, 100,114,100,140];
+const P = {
+  wall: '<line class="prop" x1="152" y1="16" x2="152" y2="141"/>',
+  wallL: '<line class="prop" x1="152" y1="16" x2="152" y2="141"/>',
+  post: '<line class="prop" x1="78" y1="54" x2="78" y2="141"/><line class="prop" x1="70" y1="54" x2="86" y2="54"/>',
+  chair: '<line class="prop" x1="138" y1="104" x2="182" y2="104"/><line class="prop" x1="142" y1="104" x2="142" y2="141"/><line class="prop" x1="178" y1="104" x2="178" y2="141"/><line class="prop" x1="178" y1="104" x2="178" y2="66"/>'
+};
+const FIG = {
+  march:     { a: MARCH_1, b: MARCH_2 },
+  armcircle: { a: [100,30,100,44,100,88, 81,38,62,30, 119,38,138,30, 94,114,92,140, 106,114,108,140],
+               b: [100,30,100,44,100,88, 81,52,62,60, 119,52,138,60, 94,114,92,140, 106,114,108,140] },
+  hipcircle: { a: [100,30,100,44,94,88, 84,62,86,86, 116,62,102,86, 92,114,92,140, 104,114,108,140],
+               b: [100,30,100,44,106,88, 84,62,98,86, 116,62,114,86, 96,114,92,140, 108,114,108,140] },
+  legswing:  { a: [100,30,100,44,100,88, 90,56,80,60, 106,66,110,84, 114,110,126,130, 100,114,100,140],
+               b: [100,30,100,44,100,88, 90,56,80,60, 106,66,110,84, 92,112,82,134, 100,114,100,140], p: 'post' },
+  squat:     { a: STAND_S,
+               b: [106,53,102,66,84,108, 118,70,134,72, 118,70,134,72, 108,112,102,140, 108,112,102,140] },
+  bridge:    { a: [40,128,52,134,96,136, 74,137,94,138, 74,137,94,138, 118,114,128,140, 118,114,128,140],
+               b: [40,128,52,134,98,114, 74,137,94,138, 74,137,94,138, 122,104,128,140, 122,104,128,140] },
+  pushup:    { a: [117,46,112,58,96,99, 131,60,150,62, 131,60,150,62, 88,120,80,140, 88,120,80,140],
+               b: [135,53,128,64,104,102, 138,82,150,62, 138,82,150,62, 92,121,80,140, 92,121,80,140], p: 'wall' },
+  superman:  { a: [154,119,144,131,100,135, 164,134,186,134, 164,134,186,134, 74,136,48,137, 74,136,48,137],
+               b: [154,108,144,120,100,135, 164,115,186,110, 164,115,186,110, 74,132,48,126, 74,132,48,126] },
+  birddog:   { a: [142,88,130,96,80,96, 130,118,130,140, 130,118,130,140, 80,140,52,140, 80,140,52,140],
+               b: [144,86,130,96,80,96, 152,94,174,92, 130,118,130,140, 56,96,32,96, 80,140,52,140] },
+  deadbug:   { a: [40,128,52,134,98,136, 54,112,56,90, 54,112,56,90, 98,110,122,110, 98,110,122,110],
+               b: [40,128,52,134,98,136, 34,128,14,126, 54,112,56,90, 122,130,146,128, 98,110,122,110] },
+  plank:     { a: [155,61,146,70,112,104, 148,87,150,104, 148,87,150,104, 94,122,76,140, 94,122,76,140], p: 'chair' },
+  stepjack:  { a: STAND_F,
+               b: [100,30,100,44,100,88, 86,28,78,10, 114,28,122,10, 88,114,74,140, 106,114,108,140] },
+  thigh:     { a: [110,30,110,44,110,88, 98,68,90,98, 128,56,148,60, 110,114,90,98, 110,114,110,140], p: 'wall' },
+  hamstring: { a: [130,40,124,52,104,92, 112,72,106,100, 114,74,110,100, 124,116,138,138, 100,116,92,140] },
+  chest:     { a: [109,31,106,44,100,88, 92,62,80,80, 90,66,78,84, 98,114,96,140, 102,114,104,140] },
+  walk:      { a: [100,30,100,44,100,88, 108,64,114,82, 92,64,86,82, 108,114,116,140, 94,114,84,140],
+               b: [100,30,100,44,100,88, 92,64,86,82, 108,64,114,82, 94,114,84,140, 108,114,116,140] }
+};
+function poseSVG(p) {
+  const pt = i => p[i] + ',' + p[i + 1];
+  return '<polyline class="lim far" points="' + pt(2) + ' ' + pt(6) + ' ' + pt(8) + '"/>' +
+         '<polyline class="lim far" points="' + pt(4) + ' ' + pt(14) + ' ' + pt(16) + '"/>' +
+         '<polyline class="lim near" points="' + pt(2) + ' ' + pt(4) + '"/>' +
+         '<polyline class="lim near" points="' + pt(4) + ' ' + pt(18) + ' ' + pt(20) + '"/>' +
+         '<polyline class="lim near" points="' + pt(2) + ' ' + pt(10) + ' ' + pt(12) + '"/>' +
+         '<circle class="head" cx="' + p[0] + '" cy="' + p[1] + '" r="9"/>';
+}
+function figHTML(key) {
+  const f = FIG[key];
+  const props = '<line class="floor" x1="6" y1="143" x2="194" y2="143"/>' + (f.p ? P[f.p] : '');
+  const body = f.b ? '<g class="fa">' + poseSVG(f.a) + '</g><g class="fb">' + poseSVG(f.b) + '</g>' : poseSVG(f.a);
+  return '<svg viewBox="0 0 200 150" role="img" aria-label="Drawing of the move" class="' + (f.b ? 'anim' : '') + '">' + props + body + '</svg>';
+}
+
+/* ============ Exercise content (from workout-routine.md) ============ */
+const EX = {
+  march: { name: 'March in place', fig: 'march',
+    cues: ['Lift your knees, swing your arms', 'Land softly on the balls of your feet'],
+    steps: ['Stand tall and lift one knee, then the other, swinging your arms.', 'Land softly on the balls of your feet.'],
+    easier: 'Slower, lower knees.', harder: 'Faster, higher knees.' },
+  armcircle: { name: 'Arm circles', fig: 'armcircle',
+    cues: ['Arms straight out to the sides', 'Small circles, then bigger ones'], half: 'Change direction',
+    steps: ['Arms straight out to the sides.', 'Make small circles, then bigger ones.', 'Halfway through, change direction.'] },
+  hipcircle: { name: 'Hip circles', fig: 'hipcircle',
+    cues: ['Hands on hips, feet hip-width apart', 'Big slow circles with your hips'], half: 'Change direction',
+    steps: ['Hands on hips, feet hip-width apart.', 'Draw big slow circles with your hips.', 'Halfway through, change direction.'] },
+  legswing: { name: 'Leg swings', fig: 'legswing',
+    cues: ['Hold a wall or chair', 'Swing one leg gently forward and back, about 10 times', 'Relaxed, not as high as you can'], half: 'Switch legs',
+    steps: ['Hold a wall or chair.', 'Swing one leg gently forward and back, about 10 times, then switch legs.', 'Keep the swing relaxed, not as high as you can.'] },
+  squat: { name: 'Squat', fig: 'squat',
+    cues: ['Hips back, take 2–3 s to go down', 'Chest up, heels down', 'Knees point the same way as your toes'],
+    steps: ['Stand with your feet hip-width apart, toes pointing slightly out.', 'Push your hips back as if sitting into a chair and bend your knees. Take 2–3 seconds to go down.', 'Go as low as you can while your heels stay down and your chest stays up.', 'Push through your whole foot to stand up. Breathe out on the way up.'],
+    mistakes: 'Knees falling inward, heels lifting, rushing down.',
+    easier: 'Sit-to-stand. Lower until you touch a chair, then stand up again.',
+    harder: 'Pause 2 s at the bottom. Later, try a split squat (one foot forward, one back, lower your back knee toward the floor).' },
+  bridge: { name: 'Glute bridge', fig: 'bridge',
+    cues: ['Push through your heels, stomach braced', 'Straight line knees–hips–shoulders', 'Squeeze 1 s, lower slowly'],
+    steps: ['Lie on your back, knees bent, feet flat on the floor and hip-width apart, arms by your sides.', 'Tighten your stomach a little, then press your feet into the floor and lift your hips.', 'Stop when your knees, hips and shoulders form a straight line. Squeeze your bum for 1 s.', 'Lower slowly.'],
+    mistakes: 'Arching your lower back to get higher, dropping down fast.',
+    easier: 'Lift your hips only halfway.',
+    harder: 'Single-leg bridge (one foot stays on the floor, the other leg straight).' },
+  pushup: { name: 'Push-up (wall or incline)', fig: 'pushup',
+    cues: ['One straight line, head to heels', 'About 3 seconds down', 'Elbows angled back (about 45°)'],
+    pre: 'Start at the wall. Move to an incline (kitchen counter, then a sturdy chair or the couch seat) as it gets easy.',
+    steps: ['Put your hands on the wall/counter a little wider than your shoulders. Walk your feet back until your body is at a slant.', 'Make a straight line from head to heels. Tighten your stomach and bum.', 'Bend your elbows and take about 3 seconds to lower your chest toward your hands. Elbows point back at about 45°, not straight out to the sides.', 'Push back up.'],
+    mistakes: 'Hips sagging, jerky reps, elbows flared out.',
+    easier: 'Stand closer to the wall.',
+    harder: 'A lower surface. Move to floor push-ups only when you can do 12–15 clean reps on a low incline.' },
+  superman: { name: 'Superman', fig: 'superman',
+    cues: ['Small lift, chin tucked (look down)', 'Squeeze your bum', 'Keep breathing'],
+    steps: ['Lie face down, arms stretched out in front, legs straight. Look at the floor.', 'Breathe out and lift your arms, chest and legs a few centimetres off the floor at the same time.', 'Hold 2–3 s, keep breathing, then lower slowly.'],
+    mistakes: 'Craning your neck up, lifting too high, holding your breath.',
+    easier: 'Lift only your arms, or only your legs.',
+    harder: 'Lift your opposite arm and leg, alternating sides. Or hold longer.',
+    note: 'If your lower back complains, make the lift smaller or skip this move that day.' },
+  birddog: { name: 'Bird dog', fig: 'birddog',
+    cues: ['Back stays flat', 'Hips stay level', 'Opposite arm and leg, level with your back'],
+    steps: ['On hands and knees: hands under shoulders, knees under hips, back flat like a table.', 'Slowly reach one arm forward and the opposite leg back until both are level with your back.', 'Hold, then return slowly and switch sides.'],
+    mistakes: 'Arching your back, rotating your hips, lifting your arm or leg too high.',
+    easier: 'Move only your arms, or only your legs.',
+    harder: 'Longer holds, or slowly touch elbow to knee under your body between reps.' },
+  deadbug: { name: 'Dead bug', fig: 'deadbug',
+    cues: ['Lower back stays on the floor', 'In as you reach, out as you return', 'Move slowly, never hold your breath'],
+    steps: ['Lie on your back. Lift your arms straight up toward the ceiling. Lift your legs with knees bent at 90° (shins parallel to the floor).', 'Press your lower back gently into the floor.', 'Breathe in as you slowly lower one arm behind your head and straighten the opposite leg toward the floor.', 'Breathe out as you bring them back. Switch sides.'],
+    mistakes: 'Back arching off the floor, holding your breath, rushing.',
+    easier: 'Move only one arm or one leg at a time.',
+    harder: 'Move slower, and reach your leg lower (without your back lifting).' },
+  plank: { name: 'Plank (elevated)', fig: 'plank',
+    cues: ['Hands on a counter or sturdy chair', 'Straight line head to heels', 'Breathe steadily'],
+    steps: ['Hands under your shoulders, walk your feet back until your body is in a straight line.', 'Tighten your stomach and bum. Breathe normally.', 'Hold for the time given.'],
+    mistakes: 'Hips sagging, bum sticking up, holding your breath.',
+    easier: 'Use a higher surface, or drop to your knees.',
+    harder: 'A lower surface, then a floor plank on your forearms, then longer holds.' },
+  stepjack: { name: 'Step jacks', fig: 'stepjack',
+    cues: ['Step out, arms overhead; step in, arms down', 'Light, quiet feet', 'Steady rhythm'],
+    steps: ['Stand with your feet together and arms by your sides.', 'Step one foot out to the side while raising both arms overhead.', 'Step back in while lowering your arms. Switch sides each rep.'],
+    mistakes: 'Stomping, locked knees.',
+    easier: 'Raise your arms only to shoulder height.',
+    harder: 'Go faster. Only switch to real jumping jacks if your knees and ankles feel fine.' },
+  slowmarch: { name: 'Slow march', fig: 'march', cues: ['Let your breathing settle'],
+    steps: ['March slowly in place and let your breathing settle.'] },
+  thigh: { name: 'Thigh stretch', fig: 'thigh', cues: ['Hold a wall, hold your ankle behind you', 'Knees side by side', 'Gentle pull only'], half: 'Switch legs',
+    steps: ['Hold a wall, bend one knee and hold your ankle behind you. Knees side by side.', '15 s per leg.'], note: 'Stretch only to a gentle pull. It should never hurt.' },
+  hamstring: { name: 'Back-of-leg stretch', fig: 'hamstring', cues: ['One heel forward, toes up, leg straight', 'Bend the other knee a little', 'Lean forward from the hips to a gentle pull'], half: 'Switch legs',
+    steps: ['Put one heel forward on the floor with the toes up.', 'Keep that leg straight, bend the other knee a little and lean forward from the hips until you feel a gentle pull.', '15 s per leg.'], note: 'Stretch only to a gentle pull. It should never hurt.' },
+  chest: { name: 'Chest stretch', fig: 'chest', cues: ['Clasp your hands behind your back, or hold a door frame', 'Gently open your chest'],
+    steps: ['Clasp your hands behind your back, or hold a door frame, and gently open your chest.'], note: 'Stretch only to a gentle pull. It should never hurt.' },
+  walk: { name: 'Walk', fig: 'walk', cues: ['Easy day: walk at a comfortable pace', 'Then 1:30 of stretches, 15 min in total'],
+    steps: ['Walk for 13:30.', 'Then do the stretches that follow (1:30). The whole session is 15 minutes.'] }
+};
+
+/* ============ Sessions (from workout-routine.md) ============ */
+const SESS = {
+  A: { title: 'Session A', focus: 'Legs + core', color: 'var(--a)' },
+  B: { title: 'Session B', focus: 'Upper body + back + core', color: 'var(--b)' },
+  C: { title: 'Session C', focus: 'Low-impact cardio', color: 'var(--c)' },
+  E: { title: 'Easy day', focus: 'Walk + stretch (15 min)', color: 'var(--easy)' },
+  R: { title: 'Rest day', focus: 'Rest, or an easy walk if you feel like it', color: 'var(--rest)' }
+};
+const DAY_PLAN = ['R', 'A', 'B', 'C', 'A', 'B', 'E']; // Sun..Sat
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+// [exercise, week1, week2, type] type: 'reps' = do target then rest rest of the minute; number = timed seconds
+const MAIN = {
+  A: [['squat', '8–10 reps', '10–12 reps'], ['bridge', '8–10 reps', '10–12 reps'],
+      ['stepjack', 30, 30, 'A bit faster'], ['deadbug', '6 per side', '8 per side'],
+      ['march', 30, 40, null, 'March in place (fast)']],
+  B: [['pushup', '8–10 reps', '10–12 reps'], ['superman', '8 reps, 2 s hold', '10 reps, 3 s hold'],
+      ['birddog', '4 per side, 3 s hold', '5 per side, 4 s hold'], ['plank', '10–20 s hold', '20–30 s hold', null, null, [20, 30]],
+      ['stepjack', 30, 40]]
+};
+const WEEK_NOTES = {
+  AB: ['Week 1: learn the moves. Easiest versions, 2 rounds.',
+       'Week 2: same moves, more reps, slower lowering.',
+       'Week 3: 30 s work, 30 s rest per slot. Move one exercise to its harder version (for example a lower push-up surface).',
+       'Week 4: still 30 s work / 30 s rest. Move a second exercise to its harder version if the first one feels solid.'],
+  C: ['Weeks 1–2: steady 10 min (march / step jacks), no intervals.',
+      'Week 2: steady 10 min, slightly faster pace.',
+      'Week 3: intervals, 30 s hard / 60 s easy march, 6 times (9 min), then 1 min easy march.',
+      'Week 4: intervals, 30 s hard / 30 s easy march, 10 times (10 min).'],
+  E: ['Easy day: walk, then stretch (15 min in total).']
+};
+const RULE = ' Only move up when your current version feels clean and painless.';
+
+function work(ex, dur, o) { return Object.assign({ t: 'work', ex: ex, dur: dur }, o || {}); }
+function rest(dur, o) { return Object.assign({ t: 'rest', dur: dur }, o || {}); }
+
+function buildSteps(s, week) {
+  const st = [];
+  const warm = ['march', 'armcircle', 'hipcircle', 'legswing'];
+  const cool = ['slowmarch', 'thigh', 'hamstring', 'chest'];
+  const coolDur = { slowmarch: 30, thigh: 30, hamstring: 30, chest: 30 };
+  if (s === 'E') {
+    st.push(work('walk', 810, { phase: 'Easy day · walk', kind: 'Walk' }));
+    ['thigh', 'hamstring', 'chest'].forEach((k, i) => st.push(work(k, 30, { phase: 'Stretch · ' + (i + 1) + ' of 3', kind: 'Stretch', target: k === 'chest' ? '30 s' : '15 s per leg' })));
+    return st;
+  }
+  warm.forEach((k, i) => st.push(work(k, 45, { phase: 'Warm-up · ' + (i + 1) + ' of 4', kind: 'Warm-up' })));
+  if (s === 'A' || s === 'B') {
+    for (let r = 1; r <= 2; r++) {
+      MAIN[s].forEach((m, i) => {
+        const ph = 'Round ' + r + ' of 2 · ' + (i + 1) + ' of 5';
+        const name = m[4];
+        if (week >= 3) {
+          st.push(work(m[0], 30, { phase: ph, kind: 'Work', target: '30 s', name: name }));
+          st.push(rest(30, { phase: ph }));
+        } else {
+          const v = m[week];
+          if (typeof v === 'number') {
+            st.push(work(m[0], v, { phase: ph, kind: 'Work', target: v + ' s', extra: week === 2 ? m[3] : null, name: name }));
+            st.push(rest(60 - v, { phase: ph }));
+          } else {
+            st.push(work(m[0], 60, { phase: ph, kind: 'Work', target: v, reps: true, hold: m[5] ? m[5][week - 1] : undefined, name: name, extra: week === 2 && m[0] !== 'plank' ? 'Slower lowering' : null }));
+            st.push(rest(0, { phase: ph, slotRest: true }));
+          }
+        }
+      });
+    }
+  } else if (s === 'C') {
+    if (week <= 2) {
+      for (let k = 0; k < 10; k++) {
+        const ex = k % 2 ? 'stepjack' : 'march';
+        st.push(work(ex, 60, { phase: 'Minute ' + (k + 1) + ' of 10', kind: 'Steady', target: '1 min',
+          extra: week === 2 ? 'Slightly faster pace' : 'You could still talk in short sentences' }));
+      }
+    } else {
+      const n = week === 3 ? 6 : 10, easy = week === 3 ? 60 : 30;
+      for (let k = 0; k < n; k++) {
+        const ph = 'Interval ' + (k + 1) + ' of ' + n;
+        st.push(work('stepjack', 30, { phase: ph, kind: 'Hard', name: 'Hard: fast step jacks', target: '30 s',
+          cuesOverride: ['Or fast high-knee marching', 'Breathing hard, but still in control'] }));
+        st.push(work('march', easy, { phase: ph, kind: 'Easy', name: 'Easy march', target: easy + ' s', cuesOverride: ['Slow down and recover'] }));
+      }
+      if (week === 3) st.push(work('march', 60, { phase: 'Last minute', kind: 'Easy', name: 'Easy march', target: '1 min', cuesOverride: ['Slow down and recover'] }));
+    }
+  }
+  cool.forEach((k, i) => st.push(work(k, coolDur[k], { phase: 'Cool-down · ' + (i + 1) + ' of 4', kind: 'Cool-down',
+    target: (k === 'thigh' || k === 'hamstring') ? '15 s per leg' : '30 s' })));
+  return st;
+}
+
+/* ============ State ============ */
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('hw_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('hw_' + k, JSON.stringify(v)); } catch (e) {} }
+};
+let sess = DAY_PLAN[new Date().getDay()];
+let sessManual = false;                 // true when the user picked a session other than today's
+let week = store.get('week', 1);
+let soundOn = store.get('sound', true);
+let voiceOn = store.get('voice', false);
+let steps = [], idx = 0, remain = 0, running = false, lastT = 0, timer = null, lastSec = null, halfDone = false, stepStart = 0;
+let holdRemain = null, holdLastSec = null;
+let audio = null, wakeLock = null, sheetWasRunning = false;
+
+/* ============ Start screen ============ */
+function fmt(sec) { sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
+function exName(step) { return step.name || EX[step.ex].name; }
+function totalSec(list) { return list.reduce((a, s) => a + (s.slotRest ? 0 : s.dur), 0); }
+
+function renderStart() {
+  const sc = $('sessChips'); sc.innerHTML = '';
+  [['A', 'Legs'], ['B', 'Upper'], ['C', 'Cardio'], ['E', 'Walk + stretch (15 min)'], ['R', 'Day off']].forEach(([k, lab]) => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.setAttribute('aria-pressed', String(k === sess));
+    b.innerHTML = (k === 'E' ? 'Easy' : k === 'R' ? 'Rest' : k) + '<small>' + lab + '</small>';
+    b.onclick = () => { sess = k; sessManual = k !== DAY_PLAN[new Date().getDay()]; renderStart(); };
+    sc.appendChild(b);
+  });
+  document.documentElement.style.setProperty('--accent', SESS[sess].color);
+  const ti = new Date().getDay();
+  shownDay = dayKey();
+  const isToday = sess === DAY_PLAN[ti];
+  $('todayCard').innerHTML = '<div class="day">' + (isToday ? 'Today · ' + DAY_NAMES[ti] : 'Picked manually (today is ' + DAY_NAMES[ti] + ')') + '</div>' +
+    '<h2>' + SESS[sess].title + '</h2><p>' + SESS[sess].focus + '</p>';
+
+  const wc = $('weekChips'); wc.innerHTML = '';
+  for (let w = 1; w <= 4; w++) {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.setAttribute('aria-pressed', String(w === week));
+    b.textContent = 'Week ' + w;
+    b.onclick = () => { week = w; store.set('week', w); renderStart(); };
+    wc.appendChild(b);
+  }
+  const wn = sess === 'C' ? WEEK_NOTES.C[week - 1] : sess === 'E' ? WEEK_NOTES.E[0] : sess === 'R' ? 'Rest today, or an easy walk if you feel like it. Want to train anyway? Pick a session above.' : WEEK_NOTES.AB[week - 1];
+  $('weekNote').textContent = wn + (sess === 'R' || sess === 'E' ? '' : RULE);
+
+  const go = $('goBtn');
+  if (sess === 'R') {
+    $('preview').classList.add('hidden'); go.disabled = true; go.textContent = 'Rest day';
+  } else {
+    steps = buildSteps(sess, week);
+    const list = $('previewList'); list.innerHTML = '';
+    const seen = [];
+    steps.forEach(s => {
+      if (s.t !== 'work') return;
+      const label = (s.kind ? s.kind + ': ' : '') + exName(s) + (s.target ? ' · ' + s.target : '');
+      if (seen.indexOf(label) === -1) { seen.push(label); const li = document.createElement('li'); li.textContent = label; list.appendChild(li); }
+    });
+    $('previewSum').textContent = "What's in it · " + Math.round(totalSec(steps) / 60) + ' min';
+    $('preview').classList.remove('hidden'); go.disabled = false; go.textContent = '▶ Start · ' + Math.round(totalSec(steps) / 60) + ' min';
+  }
+  renderWeekBtn();
+  setOpt($('optSound'), soundOn, '🔔 Beeps on', '🔕 Beeps off');
+  setOpt($('optVoice'), voiceOn, '🗣 Voice on', '🗣 Voice off');
+}
+function setOpt(el, on, a, b) { el.setAttribute('aria-pressed', String(on)); el.textContent = on ? a : b; }
+$('optSound').onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); renderStart(); };
+$('optVoice').onclick = () => { voiceOn = !voiceOn; store.set('voice', voiceOn); renderStart(); };
+
+/* ============ Sound, voice, wake lock ============ */
+function initAudio() {
+  try {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+  } catch (e) { audio = null; }
+}
+function beep(freq, ms, delay) {
+  if (!soundOn || !audio) return;
+  try {
+    const t = audio.currentTime + (delay || 0) / 1000;
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = freq; o.type = 'sine';
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000);
+    o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + ms / 1000 + 0.05);
+  } catch (e) {}
+}
+let voice = null;
+function pickVoice() {
+  if (!('speechSynthesis' in window)) return;
+  const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+  voice = vs.find(v => v.localService) || null;   // offline voices only; otherwise beeps only
+}
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function say(text) {
+  if (!voiceOn || !soundOn || !voice) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = voice; u.rate = 1; speechSynthesis.speak(u); } catch (e) {}
+}
+async function lockScreen() {
+  if (!('wakeLock' in navigator)) { toast('Tip: keep your screen on during the workout.'); return; }
+  try { wakeLock = await navigator.wakeLock.request('screen'); }
+  catch (e) { toast('Tip: keep your screen on during the workout.'); }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && !$('player').classList.contains('hidden') && 'wakeLock' in navigator) {
+    navigator.wakeLock.request('screen').then(l => { wakeLock = l; }).catch(() => {});
+  }
+});
+function toast(msg) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 4000);
+}
+
+/* ============ Player ============ */
+function nextWorkAfter(i) { for (let j = i + 1; j < steps.length; j++) if (steps[j].t === 'work') return steps[j]; return null; }
+
+function startWorkout() {
+  initAudio(); lockScreen(); pickVoice();
+  steps = buildSteps(sess, week);
+  steps.unshift({ t: 'ready', dur: 5, phase: 'Get ready' });
+  $('start').classList.add('hidden'); $('done').classList.add('hidden'); $('player').classList.remove('hidden');
+  updateMute();
+  go(0, true);
+  running = true; lastT = performance.now();
+  clearInterval(timer); timer = setInterval(tick, 100);
+  setPP();
+}
+$('goBtn').onclick = startWorkout;
+
+function go(i, initial) {
+  // skip zero-length rests
+  while (i < steps.length && steps[i].t === 'rest' && steps[i].dur <= 0) i++;
+  if (i >= steps.length) return finish();
+  idx = i; const s = steps[i];
+  remain = s.dur * 1000; lastSec = null; halfDone = false; stepStart = performance.now(); holdRemain = null;
+  renderStep();
+  if (!initial) {
+    if (s.t === 'work') { beep(880, 350); say(exName(s)); }
+    else if (s.t === 'rest') { beep(520, 300); const n = nextWorkAfter(i); say('Rest. Next: ' + (n ? exName(n) : 'cool-down')); }
+  } else { const n = nextWorkAfter(i); say('Get ready. First: ' + (n ? exName(n) : '')); }
+}
+
+function renderStep() {
+  const s = steps[idx];
+  const isRest = s.t === 'rest', isReady = s.t === 'ready';
+  const showEx = isRest || isReady ? nextWorkAfter(idx) : s;
+  const ex = EX[showEx.ex];
+  $('player').classList.toggle('is-rest', isRest || isReady);
+  $('phase').textContent = s.phase || '';
+  $('figbox').innerHTML = figHTML(ex.fig);
+  $('figbox').classList.toggle('frozen', !running);
+
+  const kindText = isReady ? 'Get ready' : isRest ? 'Rest' : (s.kind || '');
+  $('kind').innerHTML = '<span>' + kindText + '</span><button class="info" id="infoBtn">ⓘ How-to · Easier / Harder</button>';
+  $('infoBtn').onclick = () => openSheet(showEx.ex);
+  if (isReady) $('name').textContent = 'First: ' + exName(showEx);
+  else if (isRest) $('name').textContent = 'Rest';
+  else $('name').textContent = exName(s);
+
+  const cuesEl = $('cues'); cuesEl.innerHTML = '';
+  let cues;
+  if (isRest) cues = ['Breathe, shake out'];
+  else if (isReady) cues = ['Starts when the countdown ends'];
+  else cues = (s.cuesOverride || ex.cues).slice(0, 3).concat(s.extra ? [s.extra] : []);
+  cues.slice(0, 3).forEach(c => { const li = document.createElement('li'); li.textContent = c; cuesEl.appendChild(li); });
+  if (!isRest && !isReady && s.extra && cues.length > 3) cuesEl.lastChild.textContent = s.extra;
+
+  const nx = nextWorkAfter(idx);
+  if (isRest || isReady) $('next').innerHTML = 'Next: <b>' + exName(showEx) + '</b>' + (showEx.target ? ' · ' + showEx.target : '');
+  else $('next').innerHTML = nx ? 'Next: <b>' + exName(nx) + '</b>' + (nx.target ? ' · ' + nx.target : '') : 'Next: <b>finish</b>';
+
+  const act = $('action'); act.innerHTML = '';
+  if (s.hold) {
+    // timed plank hold inside the 1-minute slot (weeks 1–2)
+    if (holdRemain === null) {
+      const h = document.createElement('button'); h.className = 'btn-done'; h.textContent = '▶ Start hold · ' + s.hold + ' s';
+      h.onclick = () => { holdRemain = s.hold * 1000; holdLastSec = null; beep(880, 250); if (!running) togglePause(); renderStep(); };
+      const d = document.createElement('button'); d.className = 'btn-soft'; d.textContent = '✓ Done';
+      d.onclick = doneReps;
+      act.appendChild(d); act.appendChild(h);
+    } else {
+      const d = document.createElement('button'); d.className = 'btn-done'; d.textContent = '■ Stop hold';
+      d.onclick = doneReps; act.appendChild(d);
+    }
+  } else if (s.reps) {
+    const d = document.createElement('button'); d.className = 'btn-done'; d.textContent = '✓ Done';
+    d.onclick = doneReps; act.appendChild(d);
+  } else if (isRest || isReady) {
+    const p = document.createElement('button'); p.className = 'btn-soft'; p.textContent = '+10 s';
+    p.onclick = () => { remain += 10000; steps[idx].dur += 10; paint(); };
+    const k = document.createElement('button'); k.className = 'btn-done'; k.textContent = isReady ? 'Start now' : 'Skip rest';
+    k.onclick = () => go(idx + 1);
+    act.appendChild(p); act.appendChild(k);
+  } else {
+    act.innerHTML = '';
+  }
+  act.style.visibility = act.children.length ? 'visible' : 'hidden';
+  $('backBtn').disabled = idx === 0;
+  paint();
+}
+
+function paint() {
+  const s = steps[idx];
+  const sec = Math.ceil(remain / 1000);
+  const num = $('num'), slot = $('slot');
+  if (s.hold && holdRemain !== null) {
+    num.className = 'num'; num.textContent = fmt(holdRemain / 1000);
+    slot.innerHTML = 'Hold · <b>' + fmt(sec) + '</b> left in this minute';
+  } else if (s.reps) {
+    num.className = 'num target'; num.textContent = s.target;
+    slot.innerHTML = '<b>' + fmt(sec) + '</b> left in this minute · go slow';
+  } else {
+    num.className = 'num'; num.textContent = fmt(sec);
+    slot.innerHTML = s.t === 'work' && s.target && !/^\d+ s$|^1 min$/.test(s.target) ? s.target : '';
+  }
+  if (!running) slot.innerHTML += ' <span class="paused-tag">Paused</span>';
+  const frac = s.dur > 0 ? 1 - remain / (s.dur * 1000) : 1;
+  $('stepBar').style.width = Math.min(100, frac * 100) + '%';
+  // overall progress by time
+  let done = 0, all = 0;
+  steps.forEach((x, j) => { const d = x.t === 'ready' ? 0 : (x.slotRest ? 0 : x.dur); all += d; if (j < idx) done += d; });
+  if (s.t !== 'ready' && !s.slotRest) done += s.dur - remain / 1000;
+  $('totalBar').style.width = Math.min(100, all ? done / all * 100 : 0) + '%';
+  // half-way cue
+  const ex = s.t === 'work' ? EX[s.ex] : null;
+  if (ex && ex.half && frac >= 0.5) {
+    if (!halfDone) { halfDone = true; beep(700, 150); beep(700, 150, 220); say(ex.half); }
+    const cl = $('cues');
+    if (!cl.querySelector('.halfcue')) { const li = document.createElement('li'); li.className = 'halfcue'; li.textContent = 'Now: ' + ex.half.toLowerCase(); cl.insertBefore(li, cl.firstChild); if (cl.children.length > 3) cl.lastChild.remove(); }
+  }
+}
+
+function tick() {
+  if (!running) return;
+  const now = performance.now(), dt = now - lastT; remain -= dt; lastT = now;
+  const sec = Math.ceil(remain / 1000);
+  if (holdRemain !== null) {
+    holdRemain -= dt;
+    const hs = Math.ceil(holdRemain / 1000);
+    if (hs !== holdLastSec) { holdLastSec = hs; if (hs <= 3 && hs >= 1) beep(660, 120); paint(); }
+    if (holdRemain <= 0) { beep(880, 200); beep(1100, 400, 250); doneReps(); return; }
+  }
+  if (sec !== lastSec) {
+    lastSec = sec;
+    if (sec <= 3 && sec >= 1 && holdRemain === null) beep(660, 120);
+    paint();
+  }
+  if (remain <= 0) {
+    const s = steps[idx];
+    if (s.reps) {
+      // minute ran out before Done: skip the rest, go straight to the next move
+      go(idx + 2);
+    } else go(idx + 1);
+  }
+}
+
+function doneReps() {
+  const s = steps[idx];
+  if (!s.reps) return;
+  const r = steps[idx + 1];
+  if (r && r.slotRest) r.dur = Math.max(0, Math.ceil(remain / 1000));
+  go(idx + 1);
+}
+
+function setPP() {
+  $('ppBtn').textContent = running ? '❚❚ Pause' : '▶ Resume';
+  $('figbox').classList.toggle('frozen', !running);
+}
+function togglePause() {
+  running = !running; lastT = performance.now(); setPP(); paint();
+  if (running) initAudio();
+}
+$('ppBtn').onclick = togglePause;
+$('skipBtn').onclick = () => {
+  const s = steps[idx];
+  if (s.reps) doneReps(); else go(idx + 1);
+};
+$('backBtn').onclick = () => {
+  let j = idx - 1;
+  while (j > 0 && steps[j].t === 'rest') j--;
+  if (j < 0) j = 0;
+  go(j);
+};
+$('exitBtn').onclick = () => {
+  const was = running; running = false; setPP();
+  if (confirm('End this workout?')) { endPlayer(); renderStart(); }
+  else { running = was; lastT = performance.now(); setPP(); }
+};
+function updateMute() { $('muteBtn').textContent = soundOn ? '🔔' : '🔕'; }
+$('muteBtn').onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); updateMute(); if (!soundOn && 'speechSynthesis' in window) speechSynthesis.cancel(); };
+
+function endPlayer() {
+  clearInterval(timer); running = false;
+  if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; }
+  $('player').classList.add('hidden'); $('done').classList.add('hidden'); $('start').classList.remove('hidden');
+}
+function finish() {
+  clearInterval(timer); running = false;
+  beep(880, 200); beep(1100, 400, 250); say('Workout done. Well done!');
+  if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; }
+  $('player').classList.add('hidden'); $('done').classList.remove('hidden');
+  $('doneText').textContent = SESS[sess].title + ' · Week ' + week + ' finished. Ticked off in This week.';
+  autoTick(sess);
+}
+
+/* ============ This week: ticks (localStorage, per calendar week starting Monday) ============ */
+const MON_FIRST = [1, 2, 3, 4, 5, 6, 0];           // js getDay() values in Mon..Sun order
+const SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+function weekKey(d) {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  x.setDate(x.getDate() - (x.getDay() + 6) % 7);
+  return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+}
+// All "today" logic takes a fresh date so an installed app left open overnight stays correct.
+function getTicks(d) {
+  const all = store.get('ticks', {});
+  const k = weekKey(d || new Date());
+  return Array.isArray(all[k]) ? all[k] : [false, false, false, false, false, false, false];
+}
+function setTicks(arr, d) {
+  const all = store.get('ticks', {});
+  all[weekKey(d || new Date())] = arr;
+  const keys = Object.keys(all).sort();               // keep the last 12 weeks only
+  while (keys.length > 12) delete all[keys.shift()];
+  store.set('ticks', all);
+}
+function trainingDone(t) { let n = 0; MON_FIRST.forEach((js, i) => { if (DAY_PLAN[js] !== 'R' && t[i]) n++; }); return n; }
+const TRAIN_DAYS = DAY_PLAN.filter(s => s !== 'R').length;   // 6
+function autoTick(done) {
+  const d = new Date(), ti = d.getDay();
+  const t = getTicks(d);
+  const todayPos = MON_FIRST.indexOf(ti);
+  let pos = -1;
+  if (DAY_PLAN[ti] === done && !t[todayPos]) pos = todayPos;
+  else {                                             // catching up: first open day this week with that session
+    for (let i = 0; i <= todayPos; i++) if (DAY_PLAN[MON_FIRST[i]] === done && !t[i]) { pos = i; break; }
+    if (pos === -1 && !t[todayPos] && DAY_PLAN[ti] !== 'R') pos = todayPos;   // otherwise tick today
+  }
+  if (pos >= 0) { t[pos] = true; setTicks(t, d); }
+}
+function renderWeekBtn() {
+  const d = new Date(), t = getTicks(d), todayPos = MON_FIRST.indexOf(d.getDay());
+  $('weekBtn').innerHTML = '<span>📅 This week · ' + trainingDone(t) + '/' + TRAIN_DAYS + ' done</span><span class="mini">' +
+    MON_FIRST.map((js, i) => '<i class="' + (t[i] ? 'on ' : '') + (i === todayPos ? 'td' : '') + '"></i>').join('') + '</span>';
+}
+function renderWeek() {
+  const d = new Date(), t = getTicks(d), todayPos = MON_FIRST.indexOf(d.getDay());
+  shownDay = dayKey();
+  const mon = new Date(d); mon.setDate(mon.getDate() - todayPos);
+  const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+  const f = d => d.getDate() + ' ' + d.toLocaleString('en', { month: 'short' });
+  $('wvSub').textContent = 'Program week ' + week + ' of 4';
+  const n = trainingDone(t);
+  $('wvCount').textContent = n + '/' + TRAIN_DAYS + ' done';
+  $('wvRange').textContent = f(mon) + ' – ' + f(sun);
+  $('wvBar').style.width = (n / TRAIN_DAYS * 100) + '%';
+  const list = $('wvList'); list.innerHTML = '';
+  MON_FIRST.forEach((js, i) => {
+    const s = DAY_PLAN[js];
+    const row = document.createElement('div'); row.className = 'wrow' + (i === todayPos ? ' is-today' : '');
+    const day = document.createElement('button'); day.className = 'wday';
+    day.innerHTML = '<span class="wd">' + SHORT[js] + (i === todayPos ? '<small>Today</small>' : '') + '</span>' +
+      '<span class="spill" style="background:' + SESS[s].color + '">' + (s === 'E' ? 'Easy' : s === 'R' ? 'Rest' : s) + '</span>' +
+      '<span class="wf">' + SESS[s].focus + '</span>';
+    day.setAttribute('aria-label', DAY_NAMES[js] + ': ' + SESS[s].title + ', ' + SESS[s].focus + '. Open session');
+    day.onclick = () => { sess = s; sessManual = s !== DAY_PLAN[new Date().getDay()]; showStart(); };
+    row.appendChild(day);
+    const tk = document.createElement('button');
+    if (s === 'R') { tk.className = 'tick na'; tk.textContent = 'Rest'; tk.disabled = true; }
+    else {
+      tk.className = 'tick'; tk.textContent = '✓'; tk.setAttribute('aria-pressed', String(!!t[i]));
+      tk.setAttribute('aria-label', 'Mark ' + DAY_NAMES[js] + ' as done');
+      tk.onclick = () => {
+        if (dayKey() !== shownDay) { checkNewDay(); return; }     // date rolled over since render: refresh first
+        const tt = getTicks(d); tt[i] = !tt[i]; setTicks(tt, d); renderWeek();
+      };
+    }
+    row.appendChild(tk);
+    list.appendChild(row);
+  });
+  const nx = $('wvNext');
+  if (week < 4) {
+    nx.innerHTML = '<b>Ready for week ' + (week + 1) + '?</b> Only move up when your current version feels clean and painless.' +
+      '<button class="nextweek" id="nextWeekBtn">Move on to week ' + (week + 1) + ' →</button>';
+    $('nextWeekBtn').onclick = () => { week = week + 1; store.set('week', week); renderWeek(); };
+  } else {
+    nx.innerHTML = '<b>After week 4:</b> either repeat week 4 and keep moving exercises to harder versions one at a time, or try 40 s work / 20 s rest on sessions A and B.';
+  }
+}
+function showWeek() { $('start').classList.add('hidden'); $('weekview').classList.remove('hidden'); renderWeek(); window.scrollTo(0, 0); }
+function showStart() { $('weekview').classList.add('hidden'); $('done').classList.add('hidden'); $('start').classList.remove('hidden'); renderStart(); window.scrollTo(0, 0); }
+$('weekBtn').onclick = showWeek;
+$('wvBack').onclick = showStart;
+
+/* New day while the app stays open (installed apps resume without reloading) */
+function dayKey() { const d = new Date(); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }
+var shownDay = dayKey();                // the day the visible screen was rendered for
+function checkNewDay() {
+  if (dayKey() === shownDay) return;
+  if (!$('player').classList.contains('hidden')) return;      // never interrupt a running workout
+  shownDay = dayKey();
+  if (!sessManual) sess = DAY_PLAN[new Date().getDay()];
+  if (!$('weekview').classList.contains('hidden')) renderWeek();
+  else if (!$('start').classList.contains('hidden')) renderStart();
+  else renderWeekBtn();
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkNewDay(); });
+window.addEventListener('focus', checkNewDay);
+window.addEventListener('pageshow', checkNewDay);
+setInterval(checkNewDay, 60000);
+$('homeBtn').onclick = () => showStart();
+$('doneWeekBtn').onclick = () => { $('done').classList.add('hidden'); renderStart(); showWeek(); };
+
+/* ============ Info sheet ============ */
+function openSheet(key) {
+  const e = EX[key];
+  sheetWasRunning = running; if (running) togglePause();
+  let h = '<h3>' + e.name + '</h3>';
+  if (e.easier || e.harder) h += '<div class="ee"><div class="e"><b>Easier</b>' + (e.easier || '—') + '</div><div class="h"><b>Harder</b>' + (e.harder || '—') + '</div></div>';
+  if (e.pre) h += '<p>' + e.pre + '</p>';
+  h += '<ol>' + e.steps.map(x => '<li>' + x + '</li>').join('') + '</ol>';
+  if (e.cues) h += '<p><b>Form cues:</b> ' + e.cues.join('; ') + '.</p>';
+  if (e.mistakes) h += '<p><b>Common mistakes:</b> ' + e.mistakes + '</p>';
+  if (e.note) h += '<p>' + e.note + '</p>';
+  h += '<button class="close" id="closeSheet">Close' + (sheetWasRunning ? ' and resume' : '') + '</button>';
+  const bg = $('sheet');
+  bg.innerHTML = '<div class="sheet" role="dialog" aria-label="' + e.name + ' how-to">' + h + '</div>';
+  bg.classList.remove('hidden');
+  const close = () => { bg.classList.add('hidden'); if (sheetWasRunning && !running) togglePause(); };
+  $('closeSheet').onclick = close;
+  bg.onclick = ev => { if (ev.target === bg) close(); };
+}
+
+/* keyboard (desktop) */
+document.addEventListener('keydown', ev => {
+  if ($('player').classList.contains('hidden') || !$('sheet').classList.contains('hidden')) return;
+  if (ev.key === ' ') { ev.preventDefault(); togglePause(); }
+  else if (ev.key === 'ArrowRight') $('skipBtn').click();
+  else if (ev.key === 'ArrowLeft') $('backBtn').click();
+  else if (ev.key === 'Enter' && steps[idx].reps) doneReps();
+});
+
+renderStart();
+
+/* ============ Offline / installable (only when served over http/https, not file://) ============ */
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+      .then(reg => reg.update())                     // check for a new version on every open
+      .catch(() => {});
+  });
+}
+</script>
+</body>
+</html>

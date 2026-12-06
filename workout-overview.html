@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your daily 15-minute home workout</title>
+<style>
+  :root {
+    --ink: #1f2933;
+    --muted: #52606d;
+    --line: #e4e7eb;
+    --bg: #f7f8f6;
+    --card: #ffffff;
+    --a: #2a9d8f;      --a-soft: #e3f4f1;
+    --b: #4f6bd8;      --b-soft: #e8ecfb;
+    --c: #e07a2f;      --c-soft: #fcefe4;
+    --easy: #6a994e;   --easy-soft: #edf4e8;
+    --rest: #8a94a0;   --rest-soft: #f0f2f4;
+    --warn: #b42318;   --warn-soft: #fdecea;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 18px;
+    line-height: 1.55;
+    color: var(--ink);
+    background: var(--bg);
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 18px 48px; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 8px 0 6px; }
+  h2 { font-size: 1.5rem; margin: 0 0 14px; }
+  h3 { font-size: 1.2rem; margin: 0 0 8px; }
+  p { margin: 0 0 10px; }
+  ul, ol { margin: 0 0 10px; padding-left: 1.3em; }
+  li { margin-bottom: 4px; }
+  .lead { color: var(--muted); font-size: 1.05rem; }
+  section { margin-top: 36px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 16px;
+  }
+  .note { font-size: 0.95rem; color: var(--muted); }
+  .pill {
+    display: inline-block; font-weight: 700; font-size: 0.85rem;
+    padding: 2px 10px; border-radius: 999px; color: #fff;
+  }
+  .pill.a { background: var(--a); } .pill.b { background: var(--b); } .pill.c { background: var(--c); }
+  .pill.easy { background: var(--easy); } .pill.rest { background: var(--rest); }
+
+  /* Week strip */
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+  .day {
+    border-radius: 12px; padding: 12px 8px; text-align: center;
+    border: 2px solid transparent;
+  }
+  .day .dname { font-size: 0.85rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .day .sess { font-size: 1.6rem; font-weight: 800; line-height: 1.2; margin: 4px 0; }
+  .day .focus { font-size: 0.85rem; line-height: 1.3; }
+  .day.a { background: var(--a-soft); border-color: var(--a); } .day.a .sess { color: var(--a); }
+  .day.b { background: var(--b-soft); border-color: var(--b); } .day.b .sess { color: var(--b); }
+  .day.c { background: var(--c-soft); border-color: var(--c); } .day.c .sess { color: var(--c); }
+  .day.easy { background: var(--easy-soft); border-color: var(--easy); } .day.easy .sess { color: var(--easy); }
+  .day.rest { background: var(--rest-soft); border-color: var(--rest); } .day.rest .sess { color: var(--rest); }
+
+  /* 15-min bar */
+  .bar { display: flex; height: 44px; border-radius: 10px; overflow: hidden; margin: 10px 0 14px; font-weight: 700; font-size: 0.9rem; }
+  .bar div { display: flex; align-items: center; justify-content: center; color: #fff; text-align: center; padding: 0 4px; }
+  .bar .wu { flex: 3; background: #9aa5b1; }
+  .bar .mb { flex: 10; }
+  .bar .cd { flex: 2; background: #9aa5b1; }
+  .bar.a .mb { background: var(--a); } .bar.b .mb { background: var(--b); } .bar.c .mb { background: var(--c); }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .rule {
+    background: #fffbea; border: 1px solid #f0d878; border-radius: var(--radius);
+    padding: 16px 20px; margin-bottom: 16px;
+  }
+  .rule ol { margin-bottom: 4px; }
+
+  /* Session cards */
+  .session { border-top: 6px solid var(--line); }
+  .session.a { border-top-color: var(--a); }
+  .session.b { border-top-color: var(--b); }
+  .session.c { border-top-color: var(--c); }
+  .session .days { color: var(--muted); font-size: 0.95rem; margin-bottom: 4px; }
+  .mini { font-size: 0.95rem; color: var(--muted); margin: 0 0 12px; }
+  .mini b { color: var(--ink); }
+  table { width: 100%; border-collapse: collapse; font-size: 1rem; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 0.85rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  td.slot { width: 2.2em; font-weight: 800; color: var(--muted); }
+  .loop { display: flex; gap: 10px; flex-wrap: wrap; margin: 8px 0 12px; }
+  .loop div { flex: 1 1 140px; background: var(--c-soft); border-radius: 10px; padding: 10px 12px; font-weight: 600; }
+
+  /* Progression timeline */
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .step { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+  .step .wk {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; border-radius: 50%; font-weight: 800; font-size: 1.1rem;
+    color: #fff; margin-bottom: 8px;
+  }
+  .step:nth-child(1) .wk { background: #9cc5bd; }
+  .step:nth-child(2) .wk { background: #5fb0a3; }
+  .step:nth-child(3) .wk { background: #2a9d8f; }
+  .step:nth-child(4) .wk { background: #1d6f65; }
+  .step h4 { margin: 10px 0 2px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .step p { font-size: 0.95rem; margin: 0; }
+
+  /* Exercise cards */
+  .ex-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .ex h3 small { font-weight: 500; color: var(--muted); font-size: 0.9rem; }
+  .ex ol { padding-left: 1.4em; }
+  .ex dl { margin: 10px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; font-size: 0.95rem; }
+  .ex dt { font-weight: 700; white-space: nowrap; }
+  .ex dd { margin: 0; }
+  .ex dt.cue { color: var(--a); } .ex dt.mis { color: var(--warn); }
+  .ex dt.easy { color: var(--easy); } .ex dt.hard { color: var(--b); }
+  .ex .tip { font-size: 0.95rem; color: var(--muted); margin-top: 8px; }
+
+  /* Safety */
+  .safety { background: var(--warn-soft); border: 2px solid var(--warn); border-radius: var(--radius); padding: 18px 20px; }
+  .safety h2 { color: var(--warn); }
+  .safety li { margin-bottom: 8px; }
+
+  footer { margin-top: 28px; font-size: 0.85rem; color: var(--muted); }
+
+  /* Phone */
+  @media (max-width: 720px) {
+    body { font-size: 17px; }
+    h1 { font-size: 1.6rem; }
+    .week { grid-template-columns: repeat(4, 1fr); }
+    .two, .ex-grid { grid-template-columns: 1fr; }
+    .steps { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 420px) {
+    .week { grid-template-columns: repeat(2, 1fr); }
+    .steps { grid-template-columns: 1fr; }
+    .bar { font-size: 0.75rem; height: auto; min-height: 48px; line-height: 1.2; }
+    .bar .wu, .bar .cd { min-width: 64px; padding: 4px; }
+  }
+
+  /* Print (A4) */
+  @page { size: A4; margin: 14mm; }
+  @media print {
+    body { background: #fff; font-size: 11.5pt; }
+    main { max-width: none; padding: 0; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    section { margin-top: 0; }
+    section.page { break-before: page; page-break-before: always; }
+    .card, .step, .rule, .safety, .day, tr { break-inside: avoid; page-break-inside: avoid; }
+    .week { grid-template-columns: repeat(7, 1fr); }
+    .two, .ex-grid { grid-template-columns: 1fr 1fr; }
+    .steps { grid-template-columns: repeat(4, 1fr); }
+    .card { padding: 12px 14px; margin-bottom: 10px; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>Your daily 15-minute home workout</h1>
+  <p class="lead">No equipment. You only need a bit of floor space, a wall, and a sturdy chair or kitchen counter. Have a timer or phone clock where you can see it.</p>
+</header>
+
+<!-- 1. Week at a glance -->
+<section>
+  <h2>The week at a glance</h2>
+  <div class="week">
+    <div class="day a"><div class="dname">Mon</div><div class="sess">A</div><div class="focus">Legs + core</div></div>
+    <div class="day b"><div class="dname">Tue</div><div class="sess">B</div><div class="focus">Upper body + back + core</div></div>
+    <div class="day c"><div class="dname">Wed</div><div class="sess">C</div><div class="focus">Low-impact cardio</div></div>
+    <div class="day a"><div class="dname">Thu</div><div class="sess">A</div><div class="focus">Legs + core</div></div>
+    <div class="day b"><div class="dname">Fri</div><div class="sess">B</div><div class="focus">Upper body + back + core</div></div>
+    <div class="day easy"><div class="dname">Sat</div><div class="sess">Easy</div><div class="focus">15-min walk + stretch</div></div>
+    <div class="day rest"><div class="dname">Sun</div><div class="sess">Rest</div><div class="focus">Rest, or an easy walk if you feel like it</div></div>
+  </div>
+  <p class="note" style="margin-top:12px">Missed a day? Do the next session on the list. Don't do two sessions in one day to catch up.</p>
+</section>
+
+<!-- Session shape -->
+<section>
+  <h2>Every session has the same shape (15 min)</h2>
+  <div class="bar"><div class="wu">Warm-up 3 min</div><div class="mb" style="background:#52606d">Main block (A, B or C) 10 min</div><div class="cd">Cool-down 2 min</div></div>
+
+  <div class="two">
+    <div class="card">
+      <h3>Warm-up (3 min), the same every day</h3>
+      <p>Do each move for <b>45 seconds</b> without stopping between them.</p>
+      <ol>
+        <li><b>March in place.</b> Lift your knees to a comfortable height and swing your arms.</li>
+        <li><b>Arm circles.</b> Arms straight out to the sides. Make small circles, then bigger ones. Halfway through, change direction.</li>
+        <li><b>Hip circles.</b> Hands on hips, feet hip-width apart. Draw big slow circles with your hips. Halfway through, change direction.</li>
+        <li><b>Leg swings.</b> Hold a wall or chair. Swing one leg gently forward and back, about 10 times, then switch legs. Keep the swing relaxed, not as high as you can.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>Cool-down (2 min), the same every day</h3>
+      <ol>
+        <li><b>Slow march</b> (30 s). Let your breathing settle.</li>
+        <li><b>Thigh stretch</b> (15 s per leg). Hold a wall, bend one knee and hold your ankle behind you. Knees side by side.</li>
+        <li><b>Back-of-leg stretch</b> (15 s per leg). Put one heel forward on the floor with the toes up. Keep that leg straight, bend the other knee a little and lean forward from the hips until you feel a gentle pull.</li>
+        <li><b>Chest stretch</b> (30 s). Clasp your hands behind your back, or hold a door frame, and gently open your chest.</li>
+      </ol>
+      <p>Stretch only to a gentle pull. It should never hurt.</p>
+    </div>
+  </div>
+  <p class="note">Note: health guides (NHS) suggest longer warm-ups and cool-downs (about 6 and 10 min). They're shortened here to fit 15 minutes. On days you have more time, add a few minutes to each.</p>
+</section>
+
+<!-- 2. Session cards -->
+<section class="page">
+  <h2>The main block (10 min)</h2>
+  <div class="rule">
+    <h3>⏱ How the timing works: one move per minute</h3>
+    <ol>
+      <li>Start each exercise <b>at the top of a minute</b> on your clock.</li>
+      <li>Do the reps (or the hold), then <b>rest for whatever is left of that minute</b>.</li>
+      <li>When the minute ends, start the next exercise.</li>
+      <li>5 exercises = 1 round = 5 minutes. <b>Do 2 rounds = 10 minutes.</b></li>
+    </ol>
+    <p class="note">From week 3 you switch to fixed times (see the 4-week progression), but each move still takes a 1-minute slot.</p>
+  </div>
+
+  <div class="card session a">
+    <div class="days"><span class="pill a">A</span> Mon &amp; Thu</div>
+    <h3>Session A: legs + core</h3>
+    <div class="bar a"><div class="wu">Warm-up 3</div><div class="mb">Main block 10 min · 2 rounds</div><div class="cd">Cool 2</div></div>
+    <table>
+      <thead><tr><th>#</th><th>Exercise</th><th>Week 1</th><th>Week 2</th></tr></thead>
+      <tbody>
+        <tr><td class="slot">1</td><td>Squat</td><td>8–10 reps</td><td>10–12 reps</td></tr>
+        <tr><td class="slot">2</td><td>Glute bridge</td><td>8–10 reps</td><td>10–12 reps</td></tr>
+        <tr><td class="slot">3</td><td>Step jacks</td><td>30 s</td><td>30 s, a bit faster</td></tr>
+        <tr><td class="slot">4</td><td>Dead bug</td><td>6 per side</td><td>8 per side</td></tr>
+        <tr><td class="slot">5</td><td>March in place (fast)</td><td>30 s</td><td>40 s</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card session b">
+    <div class="days"><span class="pill b">B</span> Tue &amp; Fri</div>
+    <h3>Session B: upper body, back + core</h3>
+    <div class="bar b"><div class="wu">Warm-up 3</div><div class="mb">Main block 10 min · 2 rounds</div><div class="cd">Cool 2</div></div>
+    <table>
+      <thead><tr><th>#</th><th>Exercise</th><th>Week 1</th><th>Week 2</th></tr></thead>
+      <tbody>
+        <tr><td class="slot">1</td><td>Push-up (wall or incline)</td><td>8–10 reps</td><td>10–12 reps</td></tr>
+        <tr><td class="slot">2</td><td>Superman</td><td>8 reps, 2 s hold</td><td>10 reps, 3 s hold</td></tr>
+        <tr><td class="slot">3</td><td>Bird dog</td><td>4 per side, 3 s hold</td><td>5 per side, 4 s hold</td></tr>
+        <tr><td class="slot">4</td><td>Plank (elevated)</td><td>10–20 s hold</td><td>20–30 s hold</td></tr>
+        <tr><td class="slot">5</td><td>Step jacks</td><td>30 s</td><td>40 s</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card session c">
+    <div class="days"><span class="pill c">C</span> Wed</div>
+    <h3>Session C: low-impact cardio</h3>
+    <div class="bar c"><div class="wu">Warm-up 3</div><div class="mb">Main block 10 min</div><div class="cd">Cool 2</div></div>
+    <p><b>Weeks 1–2: steady, no intervals.</b> Keep moving for 10 minutes at a pace where you could still talk in short sentences. Keep repeating this 2-minute loop:</p>
+    <div class="loop"><div>March in place, 1 min</div><div>Step jacks, 1 min</div></div>
+    <p><b>Weeks 3–4: intervals.</b> See the progression below.</p>
+  </div>
+</section>
+
+<!-- 3. Progression -->
+<section class="page">
+  <h2>4-week progression</h2>
+  <div class="rule"><b>Rule: only move up when your current version feels clean and painless. Change one thing at a time.</b></div>
+  <div class="steps">
+    <div class="step">
+      <div class="wk">1</div>
+      <h4>Sessions A &amp; B</h4>
+      <p>Learn the moves. Easiest versions, reps from the <i>Week 1</i> column, 2 rounds.</p>
+      <h4>Session C</h4>
+      <p>Steady 10 min (march / step jacks)</p>
+    </div>
+    <div class="step">
+      <div class="wk">2</div>
+      <h4>Sessions A &amp; B</h4>
+      <p>Same moves, reps from the <i>Week 2</i> column, slower lowering.</p>
+      <h4>Session C</h4>
+      <p>Steady 10 min, slightly faster pace</p>
+    </div>
+    <div class="step">
+      <div class="wk">3</div>
+      <h4>Sessions A &amp; B</h4>
+      <p>Switch to time: <b>30 s work, 30 s rest</b> per slot. Move <b>one</b> exercise to its harder version (for example a lower push-up surface).</p>
+      <h4>Session C</h4>
+      <p>Intervals: <b>30 s hard / 60 s easy march</b>, 6 times (9 min), then 1 min easy march</p>
+    </div>
+    <div class="step">
+      <div class="wk">4</div>
+      <h4>Sessions A &amp; B</h4>
+      <p>Still 30 s work / 30 s rest. Move a <b>second</b> exercise to its harder version if the first one feels solid.</p>
+      <h4>Session C</h4>
+      <p>Intervals: <b>30 s hard / 30 s easy march</b>, 10 times (10 min)</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <p>In the intervals, "hard" means fast step jacks or fast high-knee marching: breathing hard, but still in control.</p>
+    <p><b>After week 4:</b> either repeat week 4 and keep moving exercises to harder versions one at a time, or try 40 s work / 20 s rest on sessions A and B.</p>
+    <p>Feeling sore for 1–2 days after a workout is normal, especially at the start. If you're very sore, do the next session with the easier versions and only 1 round, or do the Easy-day walk instead.</p>
+  </div>
+
+  <!-- 5. Safety (kept with progression so it prints on its own visible page area) -->
+  <div class="safety" style="margin-top:20px">
+    <h2>⚠ Safety</h2>
+    <ul>
+      <li><b>Stop immediately</b> if you feel pain, dizziness, feel unwell, or get unusually short of breath.</li>
+      <li><b>Stop and get medical help</b> if you have chest pain, pain in your neck, jaw or arm, or extreme breathlessness.</li>
+      <li>If you have any health conditions, or you're unsure, check with your doctor before starting.</li>
+      <li>Sharp or joint pain is not normal muscle soreness. Don't train through it.</li>
+      <li>Move slowly and with control. Going fast is when form breaks down.</li>
+      <li>Drink some water and slow down gradually at the end (that's what the cool-down is for).</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 4. Exercise guide -->
+<section class="page">
+  <h2>Exercise guide</h2>
+  <div class="ex-grid">
+
+    <div class="card ex">
+      <h3>Squat <small>(legs)</small></h3>
+      <ol>
+        <li>Stand with your feet hip-width apart, toes pointing slightly out.</li>
+        <li>Push your hips back as if sitting into a chair and bend your knees. Take <b>2–3 seconds</b> to go down.</li>
+        <li>Go as low as you can while your heels stay down and your chest stays up.</li>
+        <li>Push through your whole foot to stand up. Breathe out on the way up.</li>
+      </ol>
+      <dl>
+        <dt class="cue">Form cues</dt><dd>Chest up, heels down, knees point the same way as your toes.</dd>
+        <dt class="mis">Mistakes</dt><dd>Knees falling inward, heels lifting, rushing down.</dd>
+        <dt class="easy">Easier</dt><dd>Sit-to-stand. Lower until you touch a chair, then stand up again.</dd>
+        <dt class="hard">Harder</dt><dd>Pause 2 s at the bottom. Later, try a split squat (one foot forward, one back, lower your back knee toward the floor).</dd>
+      </dl>
+    </div>
+
+    <div class="card ex">
+      <h3>Glute bridge <small>(hips, bum, back of legs)</small></h3>
+      <ol>
+        <li>Lie on your back, knees bent, feet flat on the floor and hip-width apart, arms by your sides.</li>
+        <li>Tighten your stomach a little, then press your feet into the floor and lift your hips.</li>
+        <li>Stop when your knees, hips and shoulders form a straight line. Squeeze your bum for 1 s.</li>
+        <li>Lower slowly.</li>
+      </ol>
+      <dl>
+        <dt class="cue">Form cues</dt><dd>Push through your heels, stomach braced, straight line at the top.</dd>
+        <dt class="mis">Mistakes</dt><dd>Arching your lower back to get higher, dropping down fast.</dd>
+        <dt class="easy">Easier</dt><dd>Lift your hips only halfway.</dd>
+        <dt class="hard">Harder</dt><dd>Single-leg bridge (one foot stays on the floor, the other leg straight).</dd>
+      </dl>
+    </div>
+
+    <div class="card ex">
+      <h3>Push-up <small>(chest, shoulders, arms)</small></h3>
+      <p>Start at the <b>wall</b>. Move to an <b>incline</b> (kitchen counter, then a sturdy chair or the couch seat) as it gets easy.</p>
+      <ol>
+        <li>Put your hands on the wall/counter a little wider than your shoulders. Walk your feet back until your body is at a slant.</li>
+        <li>Make a straight line from head to heels. Tighten your stomach and bum.</li>
+        <li>Bend your elbows and take <b>about 3 seconds</b> to lower your chest toward your hands. Elbows point back at about 45°, not straight out to the sides.</li>
+        <li>Push back up.</li>
+      </ol>
+      <dl>
+        <dt class="cue">Form cues</dt><dd>One straight line, slow and controlled, elbows angled back.</dd>
+        <dt class="mis">Mistakes</dt><dd>Hips sagging, jerky reps, elbows flared out.</dd>
+        <dt class="easy">Easier</dt><dd>Stand closer to the wall.</dd>
+        <dt class="hard">Harder</dt><dd>A lower surface. Move to floor push-ups only when you can do 12–15 clean reps on a low incline.</dd>
+      </dl>
+    </div>
+
+    <div class="card ex">
+      <h3>Superman <small>(back)</small></h3>
+      <ol>
+        <li>Lie face down, arms stretched out in front, legs straight. Look at the floor.</li>
+        <li>Breathe out and lift your arms, chest and legs a few centimetres off the floor at the same time.</li>
+        <li>Hold 2–3 s, keep breathing, then lower slowly.</li>
+      </ol>
+      <dl>
+        <dt class="cue">Form cues</dt><dd>Small lift, chin tucked (look down), squeeze your bum.</dd>
+        <dt class="mis">Mistakes</dt><dd>Craning your neck up, lifting too high, holding your breath.</dd>
+        <dt class="easy">Easier</dt><dd>Lift only your arms, or only your legs.</dd>
+        <dt class="hard">Harder</dt><dd>Lift your opposite arm and leg, alternating sides. Or hold longer.</dd>
+      </dl>
+      <p class="tip">If your lower back complains, make the lift smaller or skip this move that day.</p>
+    </div>
+
+    <div class="card ex">
+      <h3>Bird dog <small>(core, back, balance)</small></h3>
+      <ol>
+        <li>On hands and knees: hands under shoulders, knees under hips, back flat like a table.</li>
+        <li>Slowly reach one arm forward and the opposite leg back until both are level with your back.</li>
+        <li>Hold, then return slowly and switch sides.</li>
+      </ol>
+      <dl>
+        <dt class="cue">Form cues</dt><dd>Back stays flat, hips stay level (imagine a glass of water on your lower back).</dd>
+        <dt class="mis">Mistakes</dt><dd>Arching your back, rotating your hips, lifting your arm or leg too high.</dd>
+        <dt class="easy">Easier</dt><dd>Move only your arms, or only your legs.</dd>
+        <dt class="hard">Harder</dt><dd>Longer holds, or slowly touch elbow to knee under your body between reps.</dd>
+      </dl>
+    </div>
+
+    <div class="card ex">
+      <h3>Dead bug <small>(core)</small></h3>
+      <ol>
+        <li>Lie on your back. Lift your arms straight up toward the ceiling. Lift your legs with knees bent at 90° (shins parallel to the floor).</li>
+        <li>Press your lower back gently into the floor.</li>
+        <li>Breathe in as you slowly lower one arm behind your head and straighten the opposite leg toward the floor.</li>
+        <li>Breathe out as you bring them back. Switch sides.</li>
+      </ol>
+      <dl>
+        <dt class="cue">Form cues</dt><dd>Lower back stays on the floor, move slowly, <b>never hold your breath</b>.</dd>
+        <dt class="mis">Mistakes</dt><dd>Back arching off the floor, holding your breath, rushing.</dd>
+        <dt class="easy">Easier</dt><dd>Move only one arm or one leg at a time.</dd>
+        <dt class="hard">Harder</dt><dd>Move slower, and reach your leg lower (without your back lifting).</dd>
+      </dl>
+    </div>
+
+    <div class="card ex">
+      <h3>Plank <small>(core)</small></h3>
+      <p>Start <b>elevated</b> with your hands on a counter or sturdy chair.</p>
+      <ol>
+        <li>Hands under your shoulders, walk your feet back until your body is in a straight line.</li>
+        <li>Tighten your stomach and bum. Breathe normally.</li>
+        <li>Hold for the time given.</li>
+      </ol>
+      <dl>
+        <dt class="cue">Form cues</dt><dd>Straight line head to heels, breathe steadily.</dd>
+        <dt class="mis">Mistakes</dt><dd>Hips sagging, bum sticking up, holding your breath.</dd>
+        <dt class="easy">Easier</dt><dd>Use a higher surface, or drop to your knees.</dd>
+        <dt class="hard">Harder</dt><dd>A lower surface, then a floor plank on your forearms, then longer holds.</dd>
+      </dl>
+    </div>
+
+    <div class="card ex">
+      <h3>March in place <small>(cardio)</small></h3>
+      <ol>
+        <li>Stand tall and lift one knee, then the other, swinging your arms.</li>
+        <li>Land softly on the balls of your feet.</li>
+      </ol>
+      <dl>
+        <dt class="easy">Easier</dt><dd>Slower, lower knees.</dd>
+        <dt class="hard">Harder</dt><dd>Faster, higher knees.</dd>
+      </dl>
+    </div>
+
+    <div class="card ex">
+      <h3>Step jacks <small>(low-impact jumping jacks)</small></h3>
+      <ol>
+        <li>Stand with your feet together and arms by your sides.</li>
+        <li>Step one foot out to the side while raising both arms overhead.</li>
+        <li>Step back in while lowering your arms. Switch sides each rep.</li>
+      </ol>
+      <dl>
+        <dt class="cue">Form cues</dt><dd>Light, quiet feet, steady rhythm.</dd>
+        <dt class="mis">Mistakes</dt><dd>Stomping, locked knees.</dd>
+        <dt class="easy">Easier</dt><dd>Raise your arms only to shoulder height.</dd>
+        <dt class="hard">Harder</dt><dd>Go faster. Only switch to real jumping jacks if your knees and ankles feel fine.</dd>
+      </dl>
+    </div>
+
+  </div>
+
+  <div class="card">
+    <h3>Extra tip</h3>
+    <p>15 min × 7 days = 105 min/week. The WHO suggests at least 150 min/week of moderate activity for adults. An easy way to close the gap is a brisk walk on your Easy and Rest days, or a short walk after meals.</p>
+  </div>
+
+  <footer>
+    Based on the house research in <code>.town/notes/research-home-workouts.md</code> (WHO, ACSM, NHS, Mayo Clinic Health System, Harvard Health, CUNY Home Fitness). The weekly split, the 4-week ladder, the cardio moves and the superman/plank details are the house's own beginner-friendly choices, not taken directly from a source.
+  </footer>
+</section>
+
+</main>
+</body>
+</html>
