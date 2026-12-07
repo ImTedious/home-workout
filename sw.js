@@ -2,7 +2,7 @@
    Strategy: network first (so updates arrive as soon as you're online), cache as offline fallback.
    Bump VERSION whenever the file list changes; old caches are removed on activate.
    localStorage (ticks, week, settings) is never touched by this file. */
-const VERSION = 'v5';
+const VERSION = 'v6';
 const CACHE = 'hw-' + VERSION;
 const ASSETS = [
   './',
