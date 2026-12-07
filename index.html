@@ -330,6 +330,29 @@
     .xpbar.fill i { transition: none; }
     .go, .nextweek, .btn-done, .btn-soft, .controls button, .iconbtn, .close { transition: none; }
   }
+  /* save scroll: backup and restore */
+  .savebox { margin-top: 14px; }
+  .savebox summary { min-height: 56px; display: flex; align-items: center; padding: 8px 12px; font-weight: 700; }
+  .sv { padding: 0 12px 12px; }
+  .svhint { margin: 0 0 10px; color: var(--pq-muted); font-size: .95rem; }
+  .svh { margin: 14px 0 6px; font-size: 1.05rem; color: var(--pq-gold); }
+  .svrow { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .svbtn { flex: 1 1 140px; min-height: 56px; padding: 6px 10px; font: inherit; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; text-align: center;
+    background: var(--pq-panel2); color: var(--pq-text); border: 3px solid var(--pq-text); border-radius: 0; box-shadow: 0 4px 0 var(--pq-shadow); }
+  .svbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--pq-shadow); }
+  .svmain { background: var(--pq-gold); color: var(--pq-shadow); border-color: var(--pq-gold); }
+  .svtext, .svfield input, .svfield select { width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; background: var(--pq-shadow); color: var(--pq-text); border: 2px solid var(--pq-muted); border-radius: 0; padding: 8px; margin-bottom: 8px; }
+  .svtext { word-break: break-all; resize: vertical; }
+  .svfield { flex: 1 1 130px; display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: .95rem; }
+  .svfield input, .svfield select { min-height: 48px; }
+  .svmanual { margin-top: 12px; box-shadow: none; }
+  .svdays { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .svday { min-width: 52px; min-height: 52px; font: inherit; font-weight: 700; background: var(--pq-panel2); color: var(--pq-text); border: 2px solid var(--pq-muted); border-radius: 0; cursor: pointer; }
+  .svday[aria-pressed="true"] { background: var(--pq-xp); color: var(--pq-shadow); border-color: var(--pq-xp); }
+  .svconfirm { border: 3px solid var(--pq-gold); background: var(--pq-panel2); padding: 10px; margin-top: 10px; }
+  .svconfirm p { margin: 0 0 8px; font-weight: 700; }
+  .sverr { margin: 8px 0 0; min-height: 1.2em; font-weight: 700; }
+  .sverr.bad { color: var(--pq-red); } .sverr.ok { color: var(--pq-xp); }
 </style>
 </head>
 <body>
@@ -374,6 +397,31 @@
   <div class="wlist" id="wvList"></div>
   <p class="foot">Tap a day to open that session. Tap ✓ to tick a day by hand. A finished workout ticks its matching day this week, or today if no matching day is open.</p>
   <div class="weeknote" id="wvNext"></div>
+  <details class="savebox" id="saveBox">
+    <summary>💾 Save scroll · back up or restore progress</summary>
+    <div class="sv">
+      <p class="svhint">Back up before removing the app from your home screen. Your progress lives on this device.</p>
+      <div class="svrow"><button class="svbtn svmain" id="svCopy">Copy backup code</button><button class="svbtn" id="svFile">Download backup file</button></div>
+      <textarea id="svOut" class="svtext" rows="3" readonly aria-label="Your backup code" hidden></textarea>
+      <h3 class="svh">Restore</h3>
+      <textarea id="svIn" class="svtext" rows="3" aria-label="Paste a backup code" placeholder="Paste a backup code (starts with HW1.)"></textarea>
+      <div class="svrow"><button class="svbtn" id="svCheck">Check code</button><label class="svbtn svpick">Choose backup file<input type="file" id="svPick" accept=".json,application/json,text/plain" hidden></label></div>
+      <details class="svmanual"><summary>Restore from memory (manual correction)</summary>
+        <div class="sv">
+          <p class="svhint">No backup? Set your progress by hand. This is a manual correction: it replaces your XP, your chapter and this week's ticks with what you enter.</p>
+          <div class="svrow"><label class="svfield">Total XP<input type="number" id="svXP" min="0" max="100000" step="10" inputmode="numeric"></label>
+            <label class="svfield">Chapter (week)<select id="svWeek"><option>1</option><option>2</option><option>3</option><option>4</option></select></label></div>
+          <div class="svdays" id="svDays" role="group" aria-label="Days done this week"></div>
+          <button class="svbtn" id="svManual">Check correction</button>
+        </div>
+      </details>
+      <div class="svconfirm" id="svConfirm" hidden role="alertdialog" aria-live="polite">
+        <p id="svPreview"></p>
+        <div class="svrow"><button class="svbtn svmain" id="svYes">Restore this</button><button class="svbtn" id="svNo">Cancel</button></div>
+      </div>
+      <p class="sverr" id="svMsg" role="status" aria-live="polite"></p>
+    </div>
+  </details>
 </section>
 
 <!-- ================= PLAYER ================= -->
@@ -1243,6 +1291,82 @@ function showWeek() { $('start').classList.add('hidden'); $('weekview').classLis
 function showStart() { $('weekview').classList.add('hidden'); $('done').classList.add('hidden'); $('start').classList.remove('hidden'); renderStart(); window.scrollTo(0, 0); }
 $('weekBtn').onclick = showWeek;
 $('wvBack').onclick = showStart;
+
+/* ============ Save scroll: backup / restore (progress lives in this browser only) ============ */
+const BK = {
+  snapshot() { return { v: 1, xp: getXP(), week: store.get('week', 1), ticks: store.get('ticks', {}), sound: store.get('sound', true), voice: store.get('voice', false) }; },
+  encode(o) { return 'HW1.' + btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
+  parse(text) {                                  // returns a clean backup object, or throws a friendly message
+    let o; text = String(text || '').trim();
+    try {
+      if (text.startsWith('{')) o = JSON.parse(text);
+      else if (/^HW1\.[A-Za-z0-9_-]+$/.test(text.replace(/\s+/g, ''))) {
+        const b = text.replace(/\s+/g, '').slice(4).replace(/-/g, '+').replace(/_/g, '/');
+        o = JSON.parse(decodeURIComponent(escape(atob(b + '==='.slice((b.length + 3) % 4)))));
+      } else throw 0;
+    } catch (e) { throw 'That doesn\'t look like a backup code or file. Nothing was changed.'; }
+    const bad = () => { throw 'This backup is damaged or from another app. Nothing was changed.'; };
+    if (!o || o.v !== 1) bad();
+    if (!Number.isInteger(o.xp) || o.xp < 0 || o.xp > 1e6) bad();
+    if (![1, 2, 3, 4].includes(o.week)) bad();
+    if (!o.ticks || typeof o.ticks !== 'object' || Array.isArray(o.ticks)) bad();
+    const ticks = {};
+    Object.keys(o.ticks).forEach(k => { const a = o.ticks[k];
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !Array.isArray(a) || a.length !== 7 || a.some(x => typeof x !== 'boolean')) bad();
+      ticks[k] = a; });
+    return { v: 1, xp: o.xp, week: o.week, ticks, sound: o.sound !== false, voice: o.voice === true };
+  },
+  describe(o) { let n = 0; Object.values(o.ticks).forEach(a => a.forEach(x => { if (x) n++; }));
+    return 'Level ' + levelOf(o.xp) + ' · ' + o.xp + ' XP · week ' + o.week + ' · ' + n + ' day' + (n === 1 ? '' : 's') + ' ticked'; },
+  apply(o) {
+    store.set('xp', o.xp); store.set('week', o.week); store.set('ticks', o.ticks); store.set('sound', o.sound); store.set('voice', o.voice);
+    week = o.week; soundOn = o.sound; voiceOn = o.voice;
+  }
+};
+let svPending = null;
+function svMsg(t, ok) { const m = $('svMsg'); m.textContent = t || ''; m.className = 'sverr' + (t ? (ok ? ' ok' : ' bad') : ''); }
+function svAsk(o, lead) { svPending = o; $('svPreview').textContent = lead + BK.describe(o) + '. This replaces the progress on this device.'; $('svConfirm').hidden = false; svMsg(''); $('svYes').focus(); }
+function svCheck(text) { try { svAsk(BK.parse(text), 'Restore: '); } catch (e) { $('svConfirm').hidden = true; svPending = null; svMsg(String(e), false); } }
+$('svCopy').onclick = () => {
+  const code = BK.encode(BK.snapshot()), out = $('svOut');
+  out.value = code; out.hidden = false; out.select();
+  const done = () => svMsg('Backup code copied. Keep it somewhere safe, like a note or a message to yourself.', true);
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, () => svMsg('Select the code above and copy it.', true));
+  else { try { document.execCommand('copy'); done(); } catch (e) { svMsg('Select the code above and copy it.', true); } }
+};
+$('svFile').onclick = () => {
+  const o = BK.snapshot(), a = document.createElement('a'), d = new Date();
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' }));
+  a.download = 'workout-backup-' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.json';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  svMsg('Backup file saved to your downloads.', true);
+};
+$('svCheck').onclick = () => svCheck($('svIn').value);
+$('svPick').onchange = e => { const file = e.target.files[0]; if (!file) return;
+  if (file.size > 200000) { svMsg('That file is too big to be a backup. Nothing was changed.', false); return; }
+  file.text().then(svCheck, () => svMsg('Could not read that file. Nothing was changed.', false)); e.target.value = ''; };
+function svRenderDays() {
+  const t = getTicks(new Date()), box = $('svDays'); box.innerHTML = '';
+  MON_FIRST.forEach((js, i) => { if (DAY_PLAN[js] === 'R') return;
+    const b = document.createElement('button'); b.className = 'svday'; b.textContent = SHORT[js]; b.dataset.i = i;
+    b.setAttribute('aria-pressed', String(!!t[i])); b.setAttribute('aria-label', DAY_NAMES[js] + ' done this week');
+    b.onclick = () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+    box.appendChild(b); });
+  $('svXP').value = getXP(); $('svWeek').value = String(store.get('week', 1));
+}
+$('saveBox').addEventListener('toggle', () => { if ($('saveBox').open) { svRenderDays(); svMsg(''); $('svConfirm').hidden = true; } });
+$('svManual').onclick = () => {
+  const xp = Number($('svXP').value), w = Number($('svWeek').value);
+  if (!Number.isInteger(xp) || xp < 0 || xp > 100000) { svMsg('Enter your total XP as a whole number, for example 200. Nothing was changed.', false); return; }
+  const o = BK.snapshot(); o.xp = xp; o.week = w;
+  const t = [false, false, false, false, false, false, false];
+  $('svDays').querySelectorAll('.svday').forEach(b => { t[+b.dataset.i] = b.getAttribute('aria-pressed') === 'true'; });
+  o.ticks = Object.assign({}, o.ticks, { [weekKey(new Date())]: t });
+  svAsk(o, 'Manual correction: ');
+};
+$('svYes').onclick = () => { if (!svPending) return; BK.apply(svPending); svPending = null; $('svConfirm').hidden = true; $('svIn').value = '';
+  renderWeek(); svRenderDays(); svMsg('Progress restored: ' + BK.describe(BK.snapshot()) + '.', true); };
+$('svNo').onclick = () => { svPending = null; $('svConfirm').hidden = true; svMsg('Cancelled. Nothing was changed.', true); };
 
 /* New day while the app stays open (installed apps resume without reloading) */
 function dayKey() { const d = new Date(); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }
