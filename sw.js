@@ -2,7 +2,7 @@
    Strategy: network first (so updates arrive as soon as you're online), cache as offline fallback.
    Bump VERSION whenever the file list changes; old caches are removed on activate.
    localStorage (ticks, week, settings) is never touched by this file. */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'hw-' + VERSION;
 const ASSETS = [
   './',
@@ -13,7 +13,10 @@ const ASSETS = [
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
-  'icons/apple-touch-icon.png'
+  'icons/apple-touch-icon.png',
+  'fonts/PixelifySans.ttf',
+  'fonts/AtkinsonHyperlegible-Regular.ttf',
+  'fonts/AtkinsonHyperlegible-Bold.ttf'
 ];
 
 self.addEventListener('install', event => {

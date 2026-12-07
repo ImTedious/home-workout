@@ -10,3 +10,6 @@
 !icons/
 !icons/*.png
 !icons/*.svg
+!fonts/
+!fonts/*.ttf
+!fonts/OFL-*.txt

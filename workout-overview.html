@@ -160,6 +160,38 @@
     .steps { grid-template-columns: repeat(4, 1fr); }
     .card { padding: 12px 14px; margin-bottom: 10px; }
   }
+
+  /* ===== Pixel Quest theme (screen only; print keeps the clean light layout above) ===== */
+  @font-face { font-family: "Pixelify Sans"; src: url("fonts/PixelifySans.ttf") format("truetype"); font-weight: 400 700; font-display: swap;
+    unicode-range: U+0000-002F, U+003A-10FFFF; } /* no digits: its 2/5/8 look like Z/S/B, so numbers use Atkinson */
+  @font-face { font-family: "Atkinson Hyperlegible"; src: url("fonts/AtkinsonHyperlegible-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "Atkinson Hyperlegible"; src: url("fonts/AtkinsonHyperlegible-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+  @media screen {
+    :root {
+      --ink: #F6F1DC; --muted: #CFC8EC; --line: #5A54B0; --bg: #141233; --card: #232052; --radius: 0px;
+      --a: #4BE3C1; --a-soft: #232052; --b: #9DB1FF; --b-soft: #232052; --c: #FF9F5A; --c-soft: #232052;
+      --easy: #A6E36B; --easy-soft: #232052; --rest: #B9B3DA; --rest-soft: #232052; --warn: #FF6B6B; --warn-soft: #232052;
+    }
+    body { font-family: "Atkinson Hyperlegible", system-ui, sans-serif; }
+    h1, h2 { font-family: "Pixelify Sans", "Atkinson Hyperlegible", sans-serif; color: #FFC83D; text-shadow: 3px 3px 0 #0B0A1F; letter-spacing: .02em; }
+    h3 { color: #F6F1DC; }
+    .card, .step, .rule, .safety, .day, .loop div { border-radius: 0 !important; border: 3px solid #5A54B0; box-shadow: 4px 4px 0 #0B0A1F; }
+    .rule { background: #2E2A66 !important; border-color: #FFC83D !important; }
+    .safety { border-color: #FF6B6B !important; background: #232052 !important; }
+    .safety h2 { color: #FF6B6B; }
+    .pill, .bar .mb, .step .wk { color: #0B0A1F !important; }
+    .pill { border-radius: 0; }
+    .bar { border-radius: 0; border: 3px solid #5A54B0; }
+    .bar .wu, .bar .cd { background: #2E2A66 !important; color: #F6F1DC !important; }
+    .bar .mb[style] { background: #CFC8EC !important; }
+    .step .wk { border-radius: 0; background: #FFC83D !important; }
+    .loop div { background: #2E2A66 !important; }
+    th { color: #CFC8EC; }
+    td.slot { color: #FFC83D; }
+    .ex dt.cue { color: #4BE3C1; } .ex dt.mis { color: #FF8A8A; } .ex dt.easy { color: #A6E36B; } .ex dt.hard { color: #9DB1FF; }
+    code { color: #FFC83D; }
+    a { color: #FFC83D; }
+  }
 </style>
 </head>
 <body>

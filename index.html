@@ -209,14 +209,152 @@
     .p-wrap { max-width: none; }
   }
   .stage .txt { display: flex; flex-direction: column; flex: none; }
+
+  /* ================= PIXEL QUEST THEME (style A, our own design) =================
+     Palette from Town Notes/research-rpg-style.md §5A. Fonts are SIL OFL 1.1, see fonts/OFL-*.txt. */
+  @font-face { font-family: "Pixelify Sans"; src: url("fonts/PixelifySans.ttf") format("truetype"); font-weight: 400 700; font-display: swap;
+    unicode-range: U+0000-002F, U+003A-10FFFF; } /* no digits: its 2/5/8 look like Z/S/B, so numbers use Atkinson */
+  @font-face { font-family: "Atkinson Hyperlegible"; src: url("fonts/AtkinsonHyperlegible-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "Atkinson Hyperlegible"; src: url("fonts/AtkinsonHyperlegible-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+  :root {
+    --pq-bg: #141233; --pq-panel: #232052; --pq-panel2: #2E2A66; --pq-edge: #5A54B0; --pq-shadow: #0B0A1F;
+    --pq-text: #F6F1DC; --pq-muted: #CFC8EC; --pq-gold: #FFC83D; --pq-red: #FF6B6B; --pq-xp: #4BE3C1;
+    --a: #4BE3C1; --b: #9DB1FF; --c: #FF9F5A; --easy: #A6E36B; --rest: #B9B3DA;
+    --ink: var(--pq-text); --muted: var(--pq-muted); --line: var(--pq-edge); --bg: var(--pq-bg);
+    --dk: var(--pq-bg); --dk2: var(--pq-panel); --dk3: var(--pq-panel2); --dtext: var(--pq-text); --dmuted: var(--pq-muted);
+    --pixel: "Pixelify Sans", "Atkinson Hyperlegible", system-ui, sans-serif;
+    --read: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  body { font-family: var(--read); background: var(--pq-bg); color: var(--pq-text); }
+  /* pixel font only where text is big; small labels, letters and buttons stay in Atkinson so B/8, 5/S, C/0 never get mixed up */
+  h1, #done h2, .num, .lvl, .gain, .levelup { font-family: var(--pixel); letter-spacing: .02em; }
+  .today h2, .name, .chip, .spill, .wd, .label, .phase, .kind > span { font-weight: 700; }
+  h1 { color: var(--pq-gold); text-shadow: 3px 3px 0 var(--pq-shadow); }
+  .num { font-weight: 700; }
+  /* pixel panels: square corners, solid edge, hard drop shadow */
+  .chip, .weeknote, details, .opt, .weekbtn, .wprog, .wday, .tick, .safety, .figbox, .info, .sheet, .hero, .xpbox, .today {
+    border-radius: 0 !important; border: 3px solid var(--pq-edge) !important; background: var(--pq-panel) !important;
+    color: var(--pq-text) !important; box-shadow: 4px 4px 0 var(--pq-shadow);
+  }
+  .chip small, .wf, .foot, .sub, .wprog-top span, .weekbtn .mini + * { color: var(--pq-muted) !important; }
+  .chip[aria-pressed="true"], .opt[aria-pressed="true"] { border-color: var(--pq-gold) !important; background: var(--pq-panel2) !important; box-shadow: 4px 4px 0 var(--pq-shadow), inset 0 0 0 2px var(--pq-gold); }
+  .today { border-color: var(--accent) !important; box-shadow: 4px 4px 0 var(--pq-shadow), inset 6px 0 0 var(--accent); }
+  .today .day { color: var(--accent); opacity: 1; font-weight: 700; }
+  .today h2 { font-size: 1.5rem; }
+  .safety { border-color: var(--pq-red) !important; }
+  .safety b { color: #FFB4B4; }
+  .foot a, .sheet a { color: var(--pq-gold); }
+  details summary { color: var(--pq-text); }
+  /* chunky buttons: hard bottom edge, press down on tap */
+  .go, .nextweek, .btn-done, .btn-soft, .controls button, .iconbtn, .close, .backlink {
+    border-radius: 0 !important; border: 3px solid var(--pq-shadow) !important;
+    box-shadow: inset -4px -4px 0 rgba(0,0,0,.28), inset 4px 4px 0 rgba(255,255,255,.18), 0 4px 0 var(--pq-shadow);
+    transition: transform .05s;
+  }
+  .go:active:not(:disabled), .nextweek:active, .btn-done:active, .btn-soft:active, .controls button:active, .iconbtn:active, .close:active { transform: translateY(3px); box-shadow: inset -4px -4px 0 rgba(0,0,0,.28), 0 1px 0 var(--pq-shadow); }
+  .go, .nextweek { background: var(--pq-gold) !important; color: var(--pq-shadow) !important; font-weight: 700; }
+  .go:disabled { background: var(--pq-panel2) !important; color: var(--pq-muted) !important; opacity: 1; }
+  .backlink { background: var(--pq-panel) !important; color: var(--pq-text) !important; padding: 0 14px; margin-bottom: 6px; }
+  .btn-done { background: var(--accent) !important; color: var(--pq-shadow) !important; }
+  .btn-soft, .controls button, .iconbtn { background: var(--pq-panel2) !important; color: var(--pq-text) !important; }
+  .controls .pp { background: var(--pq-text) !important; color: var(--pq-shadow) !important; }
+  .spill { border-radius: 0; color: var(--pq-shadow) !important; box-shadow: 2px 2px 0 var(--pq-shadow); }
+  .tick { color: var(--pq-edge) !important; }
+  .tick[aria-pressed="true"] { background: var(--pq-xp) !important; border-color: var(--pq-xp) !important; color: var(--pq-shadow) !important; }
+  .tick.na { background: transparent !important; border-style: dashed !important; box-shadow: none; color: var(--pq-muted) !important; }
+  .wrow.is-today .wday { border-color: var(--pq-gold) !important; box-shadow: 4px 4px 0 var(--pq-shadow), inset 0 0 0 2px var(--pq-gold); }
+  .wd small { color: var(--pq-gold); }
+  .weekbtn .mini i { border-radius: 0; background: var(--pq-panel2); }
+  .weekbtn .mini i.on { background: var(--pq-xp); }
+  .weekbtn .mini i.td { outline-color: var(--pq-gold); }
+  /* segmented XP / HP style bars (number always shown next to them) */
+  .bar, .stepbar, .wbar, .xpbar { border-radius: 0; background: var(--pq-shadow); border: 2px solid var(--pq-edge); height: 12px; }
+  .bar i, .stepbar i, .wbar i, .xpbar i {
+    background-image: repeating-linear-gradient(90deg, transparent 0 10px, rgba(11,10,31,.55) 10px 12px);
+    background-color: var(--accent);
+  }
+  .wbar i, .xpbar i { background-color: var(--pq-xp); }
+  .stepbar i { background-color: var(--pq-gold); }
+  .stepbar { height: 14px; margin: 6px 0 8px; }
+  .bar { height: 10px; }
+  /* hero panel on the start screen */
+  .hero { padding: 10px 12px; margin: 6px 0 12px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; }
+  .hero .lvl { grid-row: span 2; font-size: 1.05rem; color: var(--pq-shadow); background: var(--pq-gold); padding: 6px 8px; text-align: center; line-height: 1.05; box-shadow: 3px 3px 0 var(--pq-shadow); }
+  .hero .lvl b { display: block; font-size: 1.7rem; }
+  .xptxt { font-size: .9rem; color: var(--pq-muted); display: flex; justify-content: space-between; gap: 6px; }
+  .xptxt b { color: var(--pq-text); }
+  .xpbar { overflow: hidden; height: 14px; }
+  .xpbar i { display: block; height: 100%; width: 0; }
+  /* player */
+  .kind { color: var(--accent); }
+  .name { font-weight: 700; }
+  .cues { background: var(--pq-panel); border: 3px solid var(--pq-edge); box-shadow: 4px 4px 0 var(--pq-shadow); padding: 6px 10px 4px; font-size: 1.1rem; }
+  .cues li::before { content: "▸"; color: var(--pq-gold); }
+  .halfcue, .paused-tag { color: var(--pq-gold) !important; }
+  #player.is-rest .num { color: var(--pq-xp); }
+  #player.is-rest .figbox { opacity: .85; }
+  .toast { border-radius: 0; background: var(--pq-gold); color: var(--pq-shadow); box-shadow: 4px 4px 0 var(--pq-shadow); }
+  /* stick figures in the palette, square pixel ends */
+  .fig .floor { stroke: var(--pq-edge); stroke-width: 4; }
+  .fig .prop { stroke: #8C86C8; stroke-linecap: square; }
+  .fig .lim { stroke-linecap: square; stroke-linejoin: miter; stroke-width: 8; }
+  .fig .near { stroke: var(--pq-text); }
+  .fig .far { stroke: #8C86C8; }
+  .fig .head { fill: var(--pq-gold); stroke: var(--pq-text); stroke-width: 5; }
+  .figbox svg { shape-rendering: crispEdges; }
+  /* info sheet in the palette */
+  .sheet { border-bottom: 0 !important; }
+  .sheet .ee div { border-radius: 0; color: var(--pq-shadow); }
+  .sheet .ee .e { background: var(--easy); } .sheet .ee .h { background: var(--b); }
+  .sheet .close { background: var(--pq-gold) !important; color: var(--pq-shadow) !important; }
+  /* finish screen: quest complete + XP reward */
+  #done h2 { font-family: var(--pixel); color: var(--pq-gold); font-size: 2.2rem; text-shadow: 3px 3px 0 var(--pq-shadow); }
+  .reward { background: var(--pq-panel); border: 3px solid var(--pq-gold); box-shadow: 4px 4px 0 var(--pq-shadow); padding: 12px 14px; text-align: left; }
+  .reward .gain { font-family: var(--pixel); font-size: 2rem; color: var(--pq-xp); }
+  .levelup { font-family: var(--pixel); font-size: 1.6rem; color: var(--pq-shadow); background: var(--pq-gold); padding: 6px 10px; box-shadow: 4px 4px 0 var(--pq-shadow); }
+  @keyframes pqpop { 0% { transform: scale(.6); opacity: 0 } 60% { transform: scale(1.08); opacity: 1 } 100% { transform: scale(1) } }
+  .levelup.show { animation: pqpop .5s ease-out 1; }
+  .xpbar.fill i { transition: width 1.2s steps(12); }
+  #done .go { background: var(--pq-gold) !important; color: var(--pq-shadow) !important; }
+  #done #homeBtn { background: var(--pq-panel2) !important; color: var(--pq-text) !important; }
+  /* keep the framed theme inside one screen on short phones and in landscape */
+  @media (max-height: 600px) and (orientation: portrait) {
+    .figbox { min-height: 52px; margin: 4px 0 2px; }
+    .cues { font-size: 1rem; padding: 3px 8px 2px; box-shadow: 3px 3px 0 var(--pq-shadow); }
+    .cues li { margin-bottom: 0; line-height: 1.3; }
+    .stepbar { height: 10px; margin: 4px 0 5px; }
+    .name { font-size: 1.35rem; }
+    .num { font-size: 3.4rem; }
+    .num.target { font-size: 2.1rem; }
+    .topbar { height: 46px; }
+    .iconbtn { height: 42px; }
+    .action, .action button { min-height: 52px; }
+    .action { margin-bottom: 6px; }
+    .controls button { min-height: 50px; }
+    .next { padding: 2px 0 2px; }
+  }
+  @media (orientation: landscape) and (max-height: 520px) {
+    .cues { font-size: .98rem; padding: 3px 8px 2px; }
+    .cues li { margin-bottom: 0; line-height: 1.3; }
+    .stepbar { height: 10px; margin: 3px 0 4px; }
+    .topbar { height: 40px; }
+    .iconbtn { height: 38px; }
+    .controls button { min-height: 44px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .levelup.show { animation: none; }
+    .xpbar.fill i { transition: none; }
+    .go, .nextweek, .btn-done, .btn-soft, .controls button, .iconbtn, .close { transition: none; }
+  }
 </style>
 </head>
 <body>
 
 <!-- ================= START ================= -->
 <section id="start">
-  <h1>Your 15-minute workout</h1>
+  <h1>Today's quest</h1>
   <p class="sub">No equipment. A bit of floor space, a wall, and a sturdy chair or kitchen counter.</p>
+  <div class="hero" id="hero"></div>
   <button class="weekbtn" id="weekBtn"></button>
 
   <div class="label">Session</div>
@@ -239,13 +377,14 @@
 
   <div class="safety"><b>Stop</b> if you feel pain, dizziness, feel unwell or get unusually short of breath. <b>Chest pain, pain in your neck, jaw or arm, or extreme breathlessness: stop and get medical help.</b> If you have any health conditions, check with your doctor before starting.</div>
   <p class="foot">Missed a day? Do the next session on the list. Don't do two sessions in one day to catch up.<br>
-  Full guide and printable plan: <a href="workout-overview.html">workout-overview.html</a></p>
+  Full guide and printable plan: <a href="workout-overview.html">workout-overview.html</a><br>
+  <small>Fonts: Pixelify Sans and Atkinson Hyperlegible, SIL Open Font License 1.1 (<a href="fonts/OFL-PixelifySans.txt">licence</a>, <a href="fonts/OFL-AtkinsonHyperlegible.txt">licence</a>).</small></p>
 </section>
 
 <!-- ================= THIS WEEK ================= -->
 <section id="weekview" class="hidden">
   <button class="backlink" id="wvBack">← Back</button>
-  <h1>This week</h1>
+  <h1>Quest log</h1>
   <p class="sub" id="wvSub"></p>
   <div class="wprog"><div class="wprog-top"><b id="wvCount"></b><span id="wvRange"></span></div><div class="wbar"><i id="wvBar"></i></div></div>
   <div class="wlist" id="wvList"></div>
@@ -285,11 +424,12 @@
 <!-- ================= DONE ================= -->
 <section id="done" class="hidden">
   <div class="p-wrap">
-    <h2>Workout done 🎉</h2>
+    <h2>Quest complete!</h2>
     <p id="doneText"></p>
+    <div class="reward" id="reward"></div>
     <p>Drink some water.</p>
     <p>Feeling sore for 1–2 days is normal. If you're very sore, do the next session with the easier versions and only 1 round, or do the Easy-day walk instead.</p>
-    <button class="go" id="doneWeekBtn">📅 See this week</button>
+    <button class="go" id="doneWeekBtn">📜 Open quest log</button>
     <button class="go" id="homeBtn" style="background:var(--dk3);color:var(--dtext);margin-top:0">Back to start</button>
   </div>
 </section>
@@ -585,6 +725,7 @@ function renderStart() {
     $('preview').classList.remove('hidden'); go.disabled = false; go.textContent = '▶ Start · ' + Math.round(totalSec(steps) / 60) + ' min';
   }
   renderWeekBtn();
+  renderHero();
   setOpt($('optSound'), soundOn, '🔔 Beeps on', '🔕 Beeps off');
   setOpt($('optVoice'), voiceOn, '🗣 Voice on', '🗣 Voice off');
 }
@@ -675,11 +816,11 @@ function renderStep() {
   $('figbox').innerHTML = figHTML(ex.fig);
   $('figbox').classList.toggle('frozen', !running);
 
-  const kindText = isReady ? 'Get ready' : isRest ? 'Rest' : (s.kind || '');
+  const kindText = isReady ? 'Get ready' : isRest ? 'Rest · camp' : (s.kind || '');
   $('kind').innerHTML = '<span>' + kindText + '</span><button class="info" id="infoBtn">ⓘ How-to · Easier / Harder</button>';
   $('infoBtn').onclick = () => openSheet(showEx.ex);
   if (isReady) $('name').textContent = 'First: ' + exName(showEx);
-  else if (isRest) $('name').textContent = 'Rest';
+  else if (isRest) $('name').textContent = 'Rest at camp';
   else $('name').textContent = exName(s);
 
   const cuesEl = $('cues'); cuesEl.innerHTML = '';
@@ -824,8 +965,45 @@ function finish() {
   beep(880, 200); beep(1100, 400, 250); say('Workout done. Well done!');
   if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; }
   $('player').classList.add('hidden'); $('done').classList.remove('hidden');
-  $('doneText').textContent = SESS[sess].title + ' · Week ' + week + ' finished. Ticked off in This week.';
+  $('doneText').textContent = SESS[sess].title + ' · ' + chapterName(week) + '. Ticked off in your quest log.';
+  showReward(sess);   // before autoTick, so a first-run XP seed does not count this workout twice
   autoTick(sess);
+}
+
+/* ============ Light gamification: XP, levels, chapters (saved on this device) ============
+   XP only goes up; nothing is ever taken away for missed days. */
+const CHAPTERS = ['The First Steps', 'The Steady Path', 'The Interval Trials', 'The Hardened Road'];
+function chapterName(w) { return 'Chapter ' + w + ': ' + CHAPTERS[w - 1]; }
+const XP_FOR = { A: 100, B: 100, C: 100, E: 50 };
+const LEVEL_XP = 300;
+function getXP() {
+  let xp = store.get('xp', null);
+  if (xp === null) {                                   // first run of this version: credit workouts already ticked
+    xp = 0; const all = store.get('ticks', {});
+    Object.keys(all).forEach(k => (all[k] || []).forEach((on, i) => { const s = DAY_PLAN[MON_FIRST[i]]; if (on && XP_FOR[s]) xp += XP_FOR[s]; }));
+    store.set('xp', xp);
+  }
+  return xp;
+}
+function levelOf(xp) { return Math.floor(xp / LEVEL_XP) + 1; }
+function renderHero() {
+  const xp = getXP(), lv = levelOf(xp), into = xp % LEVEL_XP;
+  $('hero').innerHTML = '<div class="lvl">LV<b>' + lv + '</b></div>' +
+    '<div class="xptxt"><span><b>' + chapterName(week) + '</b></span></div>' +
+    '<div><div class="xpbar" role="img" aria-label="' + into + ' of ' + LEVEL_XP + ' XP to the next level"><i style="width:' + (into / LEVEL_XP * 100) + '%"></i></div>' +
+    '<div class="xptxt"><span>XP ' + into + ' / ' + LEVEL_XP + '</span><span>Total ' + xp + '</span></div></div>';
+}
+function showReward(done) {
+  const before = getXP(), gain = XP_FOR[done] || 0, after = before + gain;
+  store.set('xp', after);
+  const lvB = levelOf(before), lvA = levelOf(after);
+  const fromPct = lvA > lvB ? 0 : (before % LEVEL_XP) / LEVEL_XP * 100, toPct = (after % LEVEL_XP) / LEVEL_XP * 100;
+  $('reward').innerHTML = '<div class="gain">+' + gain + ' XP</div>' +
+    '<div class="xpbar fill"><i style="width:' + fromPct + '%"></i></div>' +
+    '<div class="xptxt" style="margin-top:4px"><span>Level ' + lvA + '</span><span>' + (after % LEVEL_XP) + ' / ' + LEVEL_XP + ' XP</span></div>' +
+    (lvA > lvB ? '<div class="levelup show" style="margin-top:10px">LEVEL UP! Level ' + lvA + '</div>' : '');
+  requestAnimationFrame(() => requestAnimationFrame(() => { const i = $('reward').querySelector('.xpbar i'); if (i) i.style.width = toPct + '%'; }));
+  if (lvA > lvB) { [523, 659, 784, 1047].forEach((f, k) => beep(f, k === 3 ? 450 : 160, 600 + k * 170)); say('Level up! Level ' + lvA); }
 }
 
 /* ============ This week: ticks (localStorage, per calendar week starting Monday) ============ */
@@ -865,7 +1043,7 @@ function autoTick(done) {
 }
 function renderWeekBtn() {
   const d = new Date(), t = getTicks(d), todayPos = MON_FIRST.indexOf(d.getDay());
-  $('weekBtn').innerHTML = '<span>📅 This week · ' + trainingDone(t) + '/' + TRAIN_DAYS + ' done</span><span class="mini">' +
+  $('weekBtn').innerHTML = '<span>📜 Quest log · ' + trainingDone(t) + '/' + TRAIN_DAYS + ' done</span><span class="mini">' +
     MON_FIRST.map((js, i) => '<i class="' + (t[i] ? 'on ' : '') + (i === todayPos ? 'td' : '') + '"></i>').join('') + '</span>';
 }
 function renderWeek() {
@@ -874,7 +1052,7 @@ function renderWeek() {
   const mon = new Date(d); mon.setDate(mon.getDate() - todayPos);
   const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
   const f = d => d.getDate() + ' ' + d.toLocaleString('en', { month: 'short' });
-  $('wvSub').textContent = 'Program week ' + week + ' of 4';
+  $('wvSub').textContent = chapterName(week) + ' · chapter ' + week + ' of 4';
   const n = trainingDone(t);
   $('wvCount').textContent = n + '/' + TRAIN_DAYS + ' done';
   $('wvRange').textContent = f(mon) + ' – ' + f(sun);
@@ -905,8 +1083,8 @@ function renderWeek() {
   });
   const nx = $('wvNext');
   if (week < 4) {
-    nx.innerHTML = '<b>Ready for week ' + (week + 1) + '?</b> Only move up when your current version feels clean and painless.' +
-      '<button class="nextweek" id="nextWeekBtn">Move on to week ' + (week + 1) + ' →</button>';
+    nx.innerHTML = '<b>Ready for chapter ' + (week + 1) + '?</b> Only move up when your current version feels clean and painless.' +
+      '<button class="nextweek" id="nextWeekBtn">Begin chapter ' + (week + 1) + ': ' + CHAPTERS[week] + ' →</button>';
     $('nextWeekBtn').onclick = () => { week = week + 1; store.set('week', week); renderWeek(); };
   } else {
     nx.innerHTML = '<b>After week 4:</b> either repeat week 4 and keep moving exercises to harder versions one at a time, or try 40 s work / 20 s rest on sessions A and B.';
