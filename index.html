@@ -114,7 +114,13 @@
   .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
   .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .figbox { position: relative; flex: 1 1 auto; min-height: 96px; max-height: 300px; margin: 10px 0 4px; background: var(--dk2); border-radius: 16px; }
-  .figbox svg { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); }
+  .figbox canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+  .figcv { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); object-fit: contain; }
+  .figpair { position: absolute; inset: 34px 6px 6px; display: flex; align-items: center; gap: 4px; }
+  .figpair canvas { flex: 1 1 0; min-width: 0; height: 100%; object-fit: contain; }
+  .figarrow { flex: none; font-size: 1.6rem; font-weight: 700; color: var(--pq-gold, #FFC83D); }
+  .figlab { position: absolute; left: 6px; top: 6px; padding: 2px 8px; font-size: .85rem; font-weight: 700; line-height: 1.3;
+    color: var(--pq-gold, #FFC83D); background: var(--pq-shadow, #0B0A1F); border: 2px solid var(--pq-gold, #FFC83D); max-width: calc(100% - 12px); }
   .info {
     min-height: 44px; padding: 0 14px; border-radius: 22px; letter-spacing: 0; text-transform: none;
     background: var(--dk3); color: var(--dtext); font-weight: 700; font-size: .85rem; flex: none;
@@ -149,21 +155,6 @@
   #player.is-rest .num { color: #8fd3c9; }
 
   /* figure drawing */
-  .fig .floor { stroke: #3e4c59; stroke-width: 3; }
-  .fig .prop { stroke: #6b7c8f; stroke-width: 4; fill: none; stroke-linecap: round; }
-  .fig .lim { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
-  .fig .near { stroke: #f5f7fa; }
-  .fig .far { stroke: #8fa3b8; }
-  .fig .head { fill: var(--dk2); stroke: #f5f7fa; stroke-width: 6; }
-  @keyframes fA { 0%, 42% { opacity: 1 } 50%, 92% { opacity: 0 } 100% { opacity: 1 } }
-  @keyframes fB { 0%, 42% { opacity: 0 } 50%, 92% { opacity: 1 } 100% { opacity: 0 } }
-  .anim .fa { animation: fA 2.4s infinite; }
-  .anim .fb { animation: fB 2.4s infinite; }
-  .frozen .fa, .frozen .fb { animation-play-state: paused; }
-  @media (prefers-reduced-motion: reduce) {
-    .anim .fa { animation: none; opacity: 1; }
-    .anim .fb { animation: none; opacity: .3; }
-  }
 
   /* info sheet */
   .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 10; display: flex; align-items: flex-end; justify-content: center; }
@@ -262,6 +253,7 @@
   .tick { color: var(--pq-edge) !important; }
   .tick[aria-pressed="true"] { background: var(--pq-xp) !important; border-color: var(--pq-xp) !important; color: var(--pq-shadow) !important; }
   .tick.na { background: transparent !important; border-style: dashed !important; box-shadow: none; color: var(--pq-muted) !important; }
+  .tick:not([aria-pressed="true"]):not(.na) { color: #9C96D8 !important; border-color: #9C96D8 !important; }
   .wrow.is-today .wday { border-color: var(--pq-gold) !important; box-shadow: 4px 4px 0 var(--pq-shadow), inset 0 0 0 2px var(--pq-gold); }
   .wd small { color: var(--pq-gold); }
   .weekbtn .mini i { border-radius: 0; background: var(--pq-panel2); }
@@ -294,14 +286,6 @@
   #player.is-rest .num { color: var(--pq-xp); }
   #player.is-rest .figbox { opacity: .85; }
   .toast { border-radius: 0; background: var(--pq-gold); color: var(--pq-shadow); box-shadow: 4px 4px 0 var(--pq-shadow); }
-  /* stick figures in the palette, square pixel ends */
-  .fig .floor { stroke: var(--pq-edge); stroke-width: 4; }
-  .fig .prop { stroke: #8C86C8; stroke-linecap: square; }
-  .fig .lim { stroke-linecap: square; stroke-linejoin: miter; stroke-width: 8; }
-  .fig .near { stroke: var(--pq-text); }
-  .fig .far { stroke: #8C86C8; }
-  .fig .head { fill: var(--pq-gold); stroke: var(--pq-text); stroke-width: 5; }
-  .figbox svg { shape-rendering: crispEdges; }
   /* info sheet in the palette */
   .sheet { border-bottom: 0 !important; }
   .sheet .ee div { border-radius: 0; color: var(--pq-shadow); }
@@ -438,62 +422,227 @@
 
 <script>
 "use strict";
-/* ============ Figures: stick-figure poses ============
-   Pose = [head, neck, hip, farElbow, farHand, nearElbow, nearHand, farKnee, farFoot, nearKnee, nearFoot] as x,y pairs.
-   viewBox 0 0 200 150, floor at y = 141. Our own drawings. */
+/* ============ Figures: Pixel Quest puppet (our own drawing, no third-party art) ============
+   Pose = [head, neck, hip, farElbow, farHand, nearElbow, nearHand, farKnee, farFoot, nearKnee, nearFoot]
+   as x,y pairs in a 200x150 box, floor at y = 143. Drawn as square pixels on a 100x75 canvas that CSS
+   scales up (image-rendering: pixelated). In-between frames rotate joints so limbs keep their length. */
 const STAND_F = [100,30,100,44,100,88, 88,66,84,88, 112,66,116,88, 94,114,92,140, 106,114,108,140];
 const STAND_S = [100,30,100,44,100,88, 96,66,94,88, 104,66,108,86, 97,114,94,140, 103,114,106,140];
 const MARCH_1 = [100,30,100,44,100,88, 108,64,116,80, 92,66,88,86, 100,114,100,140, 118,92,116,118];
 const MARCH_2 = [100,30,100,44,100,88, 92,66,88,86, 108,64,116,80, 118,92,116,118, 100,114,100,140];
-const P = {
-  wall: '<line class="prop" x1="152" y1="16" x2="152" y2="141"/>',
-  wallL: '<line class="prop" x1="152" y1="16" x2="152" y2="141"/>',
-  post: '<line class="prop" x1="78" y1="54" x2="78" y2="141"/><line class="prop" x1="70" y1="54" x2="86" y2="54"/>',
-  chair: '<line class="prop" x1="138" y1="104" x2="182" y2="104"/><line class="prop" x1="142" y1="104" x2="142" y2="141"/><line class="prop" x1="178" y1="104" x2="178" y2="141"/><line class="prop" x1="178" y1="104" x2="178" y2="66"/>'
-};
+const JACK_0  = [100,30,100,44,100,88, 90,66,88,88, 110,66,112,88, 97,114,96,140, 103,114,104,140];
+const JACK_L  = [100,30,100,44,100,88, 85,27,74,9, 115,27,126,9, 90,113,80,139, 103,114,104,140];
+const JACK_R  = [100,30,100,44,100,88, 85,27,74,9, 115,27,126,9, 97,114,96,140, 110,113,120,139];
+const WALK_A  = [100,30,100,44,100,88, 108,64,114,82, 92,64,86,82, 108,114,116,140, 94,114,84,140];
+const WALK_B  = [100,30,100,44,100,88, 92,64,86,82, 108,64,114,82, 94,114,84,140, 108,114,116,140];
 const FIG = {
-  march:     { a: MARCH_1, b: MARCH_2 },
-  armcircle: { a: [100,30,100,44,100,88, 81,38,62,30, 119,38,138,30, 94,114,92,140, 106,114,108,140],
-               b: [100,30,100,44,100,88, 81,52,62,60, 119,52,138,60, 94,114,92,140, 106,114,108,140] },
-  hipcircle: { a: [100,30,100,44,94,88, 84,62,86,86, 116,62,102,86, 92,114,92,140, 104,114,108,140],
-               b: [100,30,100,44,106,88, 84,62,98,86, 116,62,114,86, 96,114,92,140, 108,114,108,140] },
-  legswing:  { a: [100,30,100,44,100,88, 90,56,80,60, 106,66,110,84, 114,110,126,130, 100,114,100,140],
-               b: [100,30,100,44,100,88, 90,56,80,60, 106,66,110,84, 92,112,82,134, 100,114,100,140], p: 'post' },
-  squat:     { a: STAND_S,
-               b: [106,53,102,66,84,108, 118,70,134,72, 118,70,134,72, 108,112,102,140, 108,112,102,140] },
-  bridge:    { a: [40,128,52,134,96,136, 74,137,94,138, 74,137,94,138, 118,114,128,140, 118,114,128,140],
-               b: [40,128,52,134,98,114, 74,137,94,138, 74,137,94,138, 122,104,128,140, 122,104,128,140] },
-  pushup:    { a: [117,46,112,58,96,99, 131,60,150,62, 131,60,150,62, 88,120,80,140, 88,120,80,140],
-               b: [135,53,128,64,104,102, 138,82,150,62, 138,82,150,62, 92,121,80,140, 92,121,80,140], p: 'wall' },
-  superman:  { a: [154,119,144,131,100,135, 164,134,186,134, 164,134,186,134, 74,136,48,137, 74,136,48,137],
-               b: [154,108,144,120,100,135, 164,115,186,110, 164,115,186,110, 74,132,48,126, 74,132,48,126] },
-  birddog:   { a: [142,88,130,96,80,96, 130,118,130,140, 130,118,130,140, 80,140,52,140, 80,140,52,140],
-               b: [144,86,130,96,80,96, 152,94,174,92, 130,118,130,140, 56,96,32,96, 80,140,52,140] },
-  deadbug:   { a: [40,128,52,134,98,136, 54,112,56,90, 54,112,56,90, 98,110,122,110, 98,110,122,110],
-               b: [40,128,52,134,98,136, 34,128,14,126, 54,112,56,90, 122,130,146,128, 98,110,122,110] },
-  plank:     { a: [155,61,146,70,112,104, 148,87,150,104, 148,87,150,104, 94,122,76,140, 94,122,76,140], p: 'chair' },
-  stepjack:  { a: STAND_F,
-               b: [100,30,100,44,100,88, 86,28,78,10, 114,28,122,10, 88,114,74,140, 106,114,108,140] },
-  thigh:     { a: [110,30,110,44,110,88, 98,68,90,98, 128,56,148,60, 110,114,90,98, 110,114,110,140], p: 'wall' },
-  hamstring: { a: [130,40,124,52,104,92, 112,72,106,100, 114,74,110,100, 124,116,138,138, 100,116,92,140] },
-  chest:     { a: [109,31,106,44,100,88, 92,62,80,80, 90,66,78,84, 98,114,96,140, 102,114,104,140] },
-  walk:      { a: [100,30,100,44,100,88, 108,64,114,82, 92,64,86,82, 108,114,116,140, 94,114,84,140],
-               b: [100,30,100,44,100,88, 92,64,86,82, 108,64,114,82, 94,114,84,140, 108,114,116,140] }
+  march:     { keys: [MARCH_1, STAND_S, MARCH_2, STAND_S], ms: 300, hl: { t: 'knee' }, label: 'Lift your knees' },
+  slowmarch: { keys: [MARCH_1, STAND_S, MARCH_2, STAND_S], ms: 650 },
+  walk:      { keys: [WALK_A, WALK_B], ms: 420 },
+  armcircle: { front: true, ms: 300, hl: { t: 'path', i: [8, 12] }, label: 'Small circles', gen: () => {
+    const out = [];
+    for (let k = 0; k < 8; k++) {
+      const th = k / 8 * 2 * Math.PI, c = Math.cos(th) * 6, s = Math.sin(th) * 6;
+      const fh = [58 + c, 42 + s], nh = [142 - c, 42 + s];
+      out.push([100,30,100,44,100,88, (100 + fh[0]) / 2, (44 + fh[1]) / 2, fh[0], fh[1], (100 + nh[0]) / 2, (44 + nh[1]) / 2, nh[0], nh[1], 94,114,92,140, 106,114,108,140]);
+    }
+    return out; } },
+  hipcircle: { front: true, ms: 420, hl: { t: 'path', i: [4] }, label: 'Slow hip circles', gen: () => {
+    const out = [];
+    for (let k = 0; k < 8; k++) {
+      const th = k / 8 * 2 * Math.PI, hx = 100 + Math.cos(th) * 8, hy = 88 + Math.sin(th) * 2.5;
+      const p = [100,30,100,44,hx,hy, 80,62,hx - 12,hy - 4, 120,62,hx + 12,hy - 4, 0,0,92,140, 0,0,108,140];
+      [[14, 16, -1], [18, 20, 1]].forEach(([k2, f, side]) => {   // knee from hip to planted foot, bent slightly outward
+        const dx = p[f] - hx, dy = p[f + 1] - hy, d = Math.min(Math.hypot(dx, dy), 51.9), h = Math.sqrt(26 * 26 - d * d / 4);
+        const nx = -dy / Math.hypot(dx, dy), ny = dx / Math.hypot(dx, dy), sg = (nx * side > 0) ? 1 : -1;
+        p[k2] = hx + dx / 2 + nx * h * sg; p[k2 + 1] = hy + dy / 2 + ny * h * sg;
+      });
+      out.push(p);
+    }
+    return out; } },
+  legswing:  { prop: 'post', ms: 380, hl: { t: 'path', i: [20] }, label: 'Relaxed swing', gen: () =>
+    [-28, -10, 12, 34, 12, -10].map(deg => {
+      const a = deg * Math.PI / 180, b = a - 0.18;
+      const k = [100 + Math.sin(a) * 26, 88 + Math.cos(a) * 26], f = [k[0] + Math.sin(b) * 26, k[1] + Math.cos(b) * 26];
+      return [100,30,100,44,100,88, 88,62,66,62, 106,66,110,86, 99,114,98,140, k[0], k[1], f[0], f[1]];
+    }) },
+  squat:     { a: STAND_S, b: [106,53,102,66,84,108, 118,70,134,72, 118,70,134,72, 108,112,102,140, 108,112,102,140],
+               root: 20, pins: [16], ms: 1000, hl: { t: 'toes' }, label: 'Knees over toes' },
+  bridge:    { a: [38,133,52,134,96,135, 74,137,96,138, 74,137,96,138, 113,115,122,140, 113,115,122,140],
+               b: [38,133,52,134,94,121, 74,137,96,138, 74,137,96,138, 119,114,122,140, 119,114,122,140],
+               root: 2, pins: [16, 20], ms: 900, hold: 1600, hl: { t: 'line', a: 2, b: 18, end: true, ext: 6 }, label: 'Shoulders, hips, knees in a line' },
+  pushup:    { prop: 'wall', a: [117,46,112,58,96,99, 131,60,150,62, 131,60,150,62, 88,120,80,140, 88,120,80,140],
+               b: [135,53,128,64,104,102, 138,82,150,62, 138,82,150,62, 92,121,80,140, 92,121,80,140],
+               root: 20, pins: [8, 12], ms: 1000, hl: { t: 'line', a: 0, b: 20, ext: 2 }, label: 'One line, head to heels' },
+  superman:  { toe: [0, 2], a: [157,131,145,133,100,135, 166,134,188,134, 166,134,188,134, 74,137,48,138, 74,137,48,138],
+               b: [157,125,145,128,100,135, 166,126,187,121, 166,126,187,121, 74,134,48,130, 74,134,48,130],
+               ms: 800, hold: 2500, hl: { t: 'lift' }, label: 'Small lift, chin down' },
+  birddog:   { a: [140,94,128,102,84,106, 128,121,128,140, 128,121,128,140, 84,136,58,138, 84,136,58,138],
+               b: [140,94,128,102,84,106, 128,121,128,140, 150,101,172,100, 54,106,28,106, 84,136,58,138],
+               ms: 900, hold: 1800, hl: { t: 'line', a: 4, b: 2, off: -5, ext: 4 }, label: 'Back flat like a table' },
+  deadbug:   { toe: [0, -2], a: [38,133,52,134,96,135, 52,112,52,90, 52,112,52,90, 96,109,122,109, 96,109,122,109],
+               b: [38,133,52,134,96,135, 30,133,8,132, 52,112,52,90, 96,109,122,109, 121,130,147,126],
+               ms: 900, hl: { t: 'floor' }, label: 'Lower back stays on the floor' },
+  plank:     { prop: 'chair', a: [155,61,146,70,112,104, 148,87,150,104, 148,87,150,104, 94,122,76,140, 94,122,76,140],
+               hl: { t: 'line', a: 0, b: 20, ext: 2 }, label: 'One line, head to heels' },
+  stepjack:  { front: true, keys: [JACK_0, JACK_L, JACK_0, JACK_R], ms: 320, hl: { t: 'foot' }, label: 'Step out to the side' },
+  thigh:     { prop: 'wall', a: [112,30,110,44,110,88, 130,54,150,58, 100,70,96,93, 111,114,110,140, 106,114,97,91],
+               hl: { t: 'limb', a: 4, b: 18, off: -3 }, label: 'Stretch: front of thigh' },
+  hamstring: { a: [138,48,130,58,100,94, 124,80,115,101, 122,80,112,100, 96,118,90,141, 116.5,117,133,140],
+               hl: { t: 'limb', a: 4, b: 20, off: 3 }, label: 'Stretch: back of the leg' },
+  chest:     { a: [107,30,104,44,100,88, 88,62,80,82, 90,64,82,84, 97,114,94,140, 103,114,106,140],
+               hl: { t: 'limb', a: 2, b: 4, k: 0.45, off: -4 }, label: 'Stretch: chest' }
 };
-function poseSVG(p) {
-  const pt = i => p[i] + ',' + p[i + 1];
-  return '<polyline class="lim far" points="' + pt(2) + ' ' + pt(6) + ' ' + pt(8) + '"/>' +
-         '<polyline class="lim far" points="' + pt(4) + ' ' + pt(14) + ' ' + pt(16) + '"/>' +
-         '<polyline class="lim near" points="' + pt(2) + ' ' + pt(4) + '"/>' +
-         '<polyline class="lim near" points="' + pt(4) + ' ' + pt(18) + ' ' + pt(20) + '"/>' +
-         '<polyline class="lim near" points="' + pt(2) + ' ' + pt(10) + ' ' + pt(12) + '"/>' +
-         '<circle class="head" cx="' + p[0] + '" cy="' + p[1] + '" r="9"/>';
-}
-function figHTML(key) {
-  const f = FIG[key];
-  const props = '<line class="floor" x1="6" y1="143" x2="194" y2="143"/>' + (f.p ? P[f.p] : '');
-  const body = f.b ? '<g class="fa">' + poseSVG(f.a) + '</g><g class="fb">' + poseSVG(f.b) + '</g>' : poseSVG(f.a);
-  return '<svg viewBox="0 0 200 150" role="img" aria-label="Drawing of the move" class="' + (f.b ? 'anim' : '') + '">' + props + body + '</svg>';
+const PUP = (() => {
+  const W = 100, H = 75;
+  const C = { out: '#0B0A1F', skinN: '#F6D9B8', skinF: '#C9A98C', tunN: '#8C86C8', tunF: '#625CAE', legN: '#3E3A7A',
+              legF: '#2C2860', boot: '#6B4426', hair: '#5A3A2A', band: '#4BE3C1', floor: '#5A54B0', prop: '#8C86C8', gold: '#FFC83D' };
+  const BONES = [[4, 2], [2, 0], [2, 6], [6, 8], [2, 10], [10, 12], [4, 14], [14, 16], [4, 18], [18, 20]];
+  const CHAIN = { 8: [2, 6], 12: [2, 10], 16: [4, 14], 20: [4, 18] };
+  const dist = (p, a, b) => Math.hypot(p[b] - p[a], p[b + 1] - p[a + 1]);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  function order(root) {                                  // bones walked outward from the root joint
+    const adj = {}; BONES.forEach(([a, b]) => { (adj[a] = adj[a] || []).push(b); (adj[b] = adj[b] || []).push(a); });
+    const o = [], seen = { [root]: 1 }, q = [root];
+    while (q.length) { const a = q.shift(); adj[a].forEach(b => { if (!seen[b]) { seen[b] = 1; o.push([a, b]); q.push(b); } }); }
+    return o;
+  }
+  function between(pa, pb, t, root, pins) {
+    const out = new Array(22);
+    out[root] = lerp(pa[root], pb[root], t); out[root + 1] = lerp(pa[root + 1], pb[root + 1], t);
+    order(root).forEach(([a, b]) => {
+      const A = Math.atan2(pa[b + 1] - pa[a + 1], pa[b] - pa[a]), B = Math.atan2(pb[b + 1] - pb[a + 1], pb[b] - pb[a]);
+      let d = B - A; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+      const an = A + d * t, l = lerp(dist(pa, a, b), dist(pb, a, b), t);
+      out[b] = out[a] + Math.cos(an) * l; out[b + 1] = out[a + 1] + Math.sin(an) * l;
+    });
+    (pins || []).forEach(e => {                           // two-bone fix so a planted hand or foot stays put
+      const [s, m] = CHAIN[e], l1 = lerp(dist(pa, s, m), dist(pb, s, m), t), l2 = lerp(dist(pa, m, e), dist(pb, m, e), t);
+      const tx = lerp(pa[e], pb[e], t), ty = lerp(pa[e + 1], pb[e + 1], t), sx = out[s], sy = out[s + 1];
+      const d = Math.max(Math.abs(l1 - l2) + .01, Math.min(l1 + l2 - .01, Math.hypot(tx - sx, ty - sy)));
+      const base = Math.atan2(ty - sy, tx - sx), al = Math.acos((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d));
+      const c = [base + al, base - al].map(a => [sx + Math.cos(a) * l1, sy + Math.sin(a) * l1]);
+      const pick = Math.hypot(c[0][0] - out[m], c[0][1] - out[m + 1]) <= Math.hypot(c[1][0] - out[m], c[1][1] - out[m + 1]) ? c[0] : c[1];
+      out[m] = pick[0]; out[m + 1] = pick[1]; out[e] = sx + Math.cos(base) * d; out[e + 1] = sy + Math.sin(base) * d;
+    });
+    return out;
+  }
+  function seq(f) {                                       // list of {p, ms}: the animation frames
+    if (f._seq) return f._seq;
+    const ms = f.ms || 1000, root = f.root == null ? 4 : f.root, s = [];
+    if (f.gen) f.gen().forEach(p => s.push({ p, ms }));
+    else if (f.keys) f.keys.forEach((p, i) => { const q = f.keys[(i + 1) % f.keys.length]; s.push({ p, ms }); s.push({ p: between(p, q, .5, root, f.pins), ms }); });
+    else if (!f.b) s.push({ p: f.a, ms: 0 });
+    else {
+      const pos = [0, 1, 2, 3].map(i => i === 0 ? f.a : i === 3 ? f.b : between(f.a, f.b, i / 3, root, f.pins));
+      pos.forEach((p, i) => s.push({ p, ms: i === 0 ? ms * 1.6 : i === 3 ? (f.hold || ms * 1.6) : ms }));
+      s.push({ p: pos[2], ms }, { p: pos[1], ms });
+    }
+    return (f._seq = s);
+  }
+  /* ---- square-pixel drawing ---- */
+  function dot(x, y, n, c) { X.fillStyle = c; const h = n >> 1; X.fillRect(Math.round(x) - h, Math.round(y) - h, n, n); }
+  function seg(a, b, w0, w1, c) {
+    const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 2));
+    for (let i = 0; i <= n; i++) { const t = i / n; dot(lerp(a[0], b[0], t), lerp(a[1], b[1], t), Math.round(lerp(w0, w1, t)), c); }
+  }
+  let X = null;
+  const g = (p, i) => [p[i] / 2, p[i + 1] / 2];
+  function head(p, f, front, outline) {
+    const hc = g(p, 0), nk = g(p, 2), L = Math.hypot(hc[0] - nk[0], hc[1] - nk[1]) || 1;
+    const u = [(hc[0] - nk[0]) / L, (hc[1] - nk[1]) / L], fw = front ? null : [-u[1] * f, u[0] * f];
+    const cx = Math.round(hc[0]), cy = Math.round(hc[1]), r = outline ? 5 : 4;
+    for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+      if (x * x + y * y > r * r + r) continue;
+      let c = C.out;
+      if (!outline) {
+        const t = x * u[0] + y * u[1], s = fw ? x * fw[0] + y * fw[1] : 0;
+        c = t >= 1.8 ? C.hair : t >= .8 ? C.band : (fw && s <= -2.2 && t > -2.5) ? C.hair : C.skinN;
+      }
+      X.fillStyle = c; X.fillRect(cx + x, cy + y, 1, 1);
+    }
+    if (outline) return;
+    X.fillStyle = C.out;
+    if (fw) X.fillRect(Math.round(hc[0] + fw[0] * 2 - u[0] * .4), Math.round(hc[1] + fw[1] * 2 - u[1] * .4), 1, 1);
+    else { X.fillRect(cx - 2, cy, 1, 1); X.fillRect(cx + 2, cy, 1, 1); }
+  }
+  function parts(p, f, fig) {
+    const front = !!fig.front, nk = g(p, 2), hp = g(p, 4);
+    const sh = s => front ? [nk[0] + 4 * s, nk[1] + 1.5] : nk, hi = s => front ? [hp[0] + 2.5 * s, hp[1]] : hp;
+    const toe = fig.toe || (front ? [0, 0] : [2 * f, 0]);
+    const boot = i => { const q = g(p, i); return front ? [[q[0] - 1, q[1]], [q[0] + 1, q[1]]] : [q, [q[0] + toe[0], q[1] + toe[1]]]; };
+    const arm = (s, e, h, cu, cl) => [[sh(s), g(p, e), 3, 2, cu], [g(p, e), g(p, h), 2, 2, cl]];
+    const leg = (s, k, ft, c) => [[hi(s), g(p, k), 4, 3, c], [g(p, k), g(p, ft), 3, 2, c], [...boot(ft), 2, 2, C.boot]];
+    const torso = [[hp, nk, front ? 8 : 6, front ? 10 : 7, C.tunN]];
+    const farA = arm(-1, 6, 8, C.tunF, C.skinF), nearA = arm(1, 10, 12, C.tunN, C.skinN);
+    const farL = leg(-1, 14, 16, C.legF), nearL = leg(1, 18, 20, C.legN);
+    return front ? [...farL, ...nearL, ...torso, ...farA, ...nearA] : [...farA, ...farL, ...torso, ...nearL, ...nearA];
+  }
+  function props(fig) {
+    X.fillStyle = C.floor; X.fillRect(3, 71, W - 6, 2);
+    X.fillStyle = C.prop;
+    if (fig.prop === 'wall') X.fillRect(76, 8, 3, 63);
+    if (fig.prop === 'post') { X.fillRect(31, 27, 2, 44); X.fillRect(28, 27, 8, 2); }
+    if (fig.prop === 'chair') { X.fillRect(69, 52, 23, 2); X.fillRect(70, 52, 2, 19); X.fillRect(89, 52, 2, 19); X.fillRect(89, 33, 2, 19); }
+  }
+  function dotted(a, b, gap) {
+    const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / (gap || 3)));
+    for (let i = 0; i <= n; i++) dot(lerp(a[0], b[0], i / n), lerp(a[1], b[1], i / n), 1, C.gold);
+  }
+  function mark(q) { X.fillStyle = C.out; X.fillRect(Math.round(q[0]) - 2, Math.round(q[1]) - 2, 5, 5); X.fillStyle = C.gold; X.fillRect(Math.round(q[0]) - 1, Math.round(q[1]) - 1, 3, 3); }
+  function highlight(fig, p) {
+    const h = fig.hl; if (!h) return;
+    if (h.t === 'toes') { const k = g(p, 18), ft = g(p, 20); for (let y = Math.round(k[1]) + 3; y < 70; y += 3) X.fillStyle = C.gold, X.fillRect(Math.round(ft[0]) + 2, y, 1, 2); mark(k); }
+    if (h.t === 'line') {
+      const q = h.end ? fig.b : p, a = g(q, h.a), b = g(q, h.b), L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [-d[1] * (h.off || 0), d[0] * (h.off || 0)], e = h.ext || 0;
+      dotted([a[0] - d[0] * e + n[0], a[1] - d[1] * e + n[1]], [b[0] + d[0] * e + n[0], b[1] + d[1] * e + n[1]]);
+    }
+    if (h.t === 'limb') {
+      const a = g(p, h.a), b0 = g(p, h.b), b = [lerp(a[0], b0[0], h.k || 1), lerp(a[1], b0[1], h.k || 1)];
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [-(b[1] - a[1]) / L * h.off, (b[0] - a[0]) / L * h.off];
+      seg([a[0] + n[0], a[1] + n[1]], [b[0] + n[0], b[1] + n[1]], 2, 2, C.gold);
+    }
+    if (h.t === 'path') seq(fig).forEach(fr => h.i.forEach(i => { const q = g(fr.p, i); dot(q[0], q[1], 1, C.gold); }));
+    if (h.t === 'knee') { const a = g(p, 14), b = g(p, 18), k = a[1] < b[1] ? a : b; if (k[1] < 54) mark(k); }
+    if (h.t === 'foot') { const a = g(p, 16), b = g(p, 20), q = Math.abs(a[0] - 50) > Math.abs(b[0] - 50) ? a : b; if (Math.abs(q[0] - 50) > 4) mark([q[0], 72]); }
+    if (h.t === 'lift') [g(p, 12), g(p, 20)].forEach(q => { for (let y = Math.round(q[1]) + 3; y < 71; y += 2) X.fillStyle = C.gold, X.fillRect(Math.round(q[0]), y, 1, 1); });
+    if (h.t === 'floor') { const hp = g(p, 4); X.fillStyle = C.gold; X.fillRect(Math.round(hp[0]) - 12, 71, 13, 2); }
+  }
+  function draw(cv, key, p) {
+    const fig = FIG[key], f = fig.face || 1;
+    cv.width = W; cv.height = H; X = cv.getContext('2d'); X.imageSmoothingEnabled = false;
+    props(fig);
+    const list = parts(p, f, fig);
+    list.forEach(s => seg(s[0], s[1], s[2] + 2, s[3] + 2, C.out)); head(p, f, fig.front, true);
+    list.forEach(s => seg(s[0], s[1], s[2], s[3], s[4])); head(p, f, fig.front, false);
+    highlight(fig, p);
+  }
+  return { draw, seq };
+})();
+let figTimer = 0, figKey = '';
+function figRender(key) {                                 // fill #figbox; restarts only when the move changes
+  const box = $('figbox'), f = FIG[key], still = !f.b && !f.keys && !f.gen;
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (key === figKey && box.firstChild) return;
+  figKey = key; clearTimeout(figTimer);
+  const s = PUP.seq(f), lab = f.label ? '<div class="figlab">' + f.label + '</div>' : '';
+  const aria = ' role="img" aria-label="Drawing of the move' + (f.label ? ': ' + f.label : '') + '"';
+  if (reduce && !still) {
+    const end = f.b ? f.b : s[Math.floor(s.length / 2)].p;
+    box.innerHTML = '<div class="figpair"' + aria + '><canvas></canvas><span class="figarrow" aria-hidden="true">→</span><canvas></canvas></div>' + lab;
+    const cv = box.querySelectorAll('canvas'); PUP.draw(cv[0], key, s[0].p); PUP.draw(cv[1], key, f.b ? f.b : end);
+    return;
+  }
+  box.innerHTML = '<canvas class="figcv"' + aria + '></canvas>' + lab;
+  const cv = box.firstChild; let i = 0;
+  PUP.draw(cv, key, s[0].p);
+  if (still) return;
+  const tick = () => {
+    if (!box.classList.contains('frozen') && !document.hidden) { i = (i + 1) % s.length; PUP.draw(cv, key, s[i].p); }
+    figTimer = setTimeout(tick, box.classList.contains('frozen') ? 250 : s[i].ms);
+  };
+  figTimer = setTimeout(tick, s[0].ms);
 }
 
 /* ============ Exercise content (from workout-routine.md) ============ */
@@ -561,7 +710,7 @@ const EX = {
     mistakes: 'Stomping, locked knees.',
     easier: 'Raise your arms only to shoulder height.',
     harder: 'Go faster. Only switch to real jumping jacks if your knees and ankles feel fine.' },
-  slowmarch: { name: 'Slow march', fig: 'march', cues: ['Let your breathing settle'],
+  slowmarch: { name: 'Slow march', fig: 'slowmarch', cues: ['Let your breathing settle'],
     steps: ['March slowly in place and let your breathing settle.'] },
   thigh: { name: 'Thigh stretch', fig: 'thigh', cues: ['Hold a wall, hold your ankle behind you', 'Knees side by side', 'Gentle pull only'], half: 'Switch legs',
     steps: ['Hold a wall, bend one knee and hold your ankle behind you. Knees side by side.', '15 s per leg.'], note: 'Stretch only to a gentle pull. It should never hurt.' },
@@ -813,7 +962,7 @@ function renderStep() {
   const ex = EX[showEx.ex];
   $('player').classList.toggle('is-rest', isRest || isReady);
   $('phase').textContent = s.phase || '';
-  $('figbox').innerHTML = figHTML(ex.fig);
+  figRender(ex.fig);
   $('figbox').classList.toggle('frozen', !running);
 
   const kindText = isReady ? 'Get ready' : isRest ? 'Rest · camp' : (s.kind || '');
